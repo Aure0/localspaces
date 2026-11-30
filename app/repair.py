@@ -38,6 +38,13 @@ RULES = [
         "retry": 1,
     },
     {
+        "name": "hf-hub-ancien",
+        "pattern": r"No module named 'huggingface_hub\.commands'|ModuleNotFoundError.*huggingface_hub",
+        "action": "pip_upgrade_package",
+        "package": "huggingface_hub",
+        "retry": 1,
+    },
+    {
         "name": "docker-manquant",
         "pattern": r"'docker' is not recognized|docker: command not found|No such file or directory: 'docker'|Cannot connect to the Docker daemon|docker: Error",
         "action": "install_tool",

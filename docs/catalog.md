@@ -51,7 +51,7 @@ Champs communs à toutes les étapes : `id` (identifiant), `label` (affiché dan
 | `winget` | `package_id` | `winget install --id <package_id> -e --accept-…` (Windows) |
 | `brew` | `package` | `brew install <package>` (macOS) |
 | `download` | `url`, `dest`, `sha256` (optionnel) | télécharge un fichier (vérification d'empreinte si fournie) |
-| `hf_download` | `repo_id`, `dest` (optionnel → cache Hugging Face), `include` / `exclude` (listes de motifs), `venv`, `timeout` | `huggingface-cli download <repo_id>` (installe `huggingface_hub` dans le venv si besoin) |
+| `hf_download` | `repo_id`, `dest` (optionnel → cache Hugging Face), `include` / `exclude` (listes de motifs), `venv`, `timeout` | API Python `huggingface_hub.snapshot_download(repo_id, local_dir=…, allow_patterns=…, ignore_patterns=…)` (installe/met à jour `huggingface_hub` dans le venv ; compatible v0.x→v2.x, le module CLI `huggingface_hub.commands` ayant disparu en v1/v2). Le miroir `hf_endpoint` (options) est passé via `endpoint=` et `HF_ENDPOINT` |
 | `script` | `path`, `args`, `cwd`, `venv`, `timeout` | exécute un script Python (souvent une démo de `demos/`) |
 | `write_file` | `path`, `content` **ou** `from` (fichier à copier), `if_missing` (`true` = ne rien faire si le fichier existe) | écrit/copie un fichier (ex: `.env` depuis `.env.example`, `docker-compose.override.yml` pour borner un port à 127.0.0.1) |
 

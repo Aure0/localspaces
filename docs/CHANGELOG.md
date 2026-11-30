@@ -3,6 +3,18 @@
 Toutes les évolutions notables de LocalSpaces sont consignées ici.
 La documentation (`docs/`) est maintenue à jour en même temps que le code.
 
+## [0.1.4] — 2026-11-30
+
+### Corrigé
+- **`hf_download` cassé avec `huggingface_hub` ≥ 1.x** (constaté sur Kokoro TTS, hub 2.5.0) :
+  `python -m huggingface_hub.commands.huggingface_cli` n'existe plus (module CLI supprimé) →
+  l'étape utilise désormais l'API Python stable `snapshot_download(repo_id, local_dir=…,
+  allow_patterns=…, ignore_patterns=…, endpoint=…)` via `python -c`, avec `huggingface_hub`
+  installé/mis à jour (`-U`) dans le venv. Paramètres passés en JSON (pas de problème de quoting).
+- Nouvelle règle de réparation `hf-hub-ancien` (action `pip_upgrade_package`) en filet de sécurité
+  pour les venvs existants équipés d'un vieux `huggingface_hub`.
+- 94 tests pytest ; audit : 0 problème.
+
 ## [0.1.3] — 2026-11-30
 
 ### Corrigé (vérification systématique des 10 espaces, voir [verification.md](verification.md))

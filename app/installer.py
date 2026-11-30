@@ -233,6 +233,13 @@ class JobManager:
                 timeout=600, log=log,
             )
             return True
+        if action == "pip_upgrade_package":
+            python = steps.python_for_venv(step.get("venv") or project.get("_venv"))
+            await steps.stream_cmd(
+                [python, "-m", "pip", "install", "-U", "--disable-pip-version-check", rule.get("package", "huggingface_hub")],
+                timeout=900, log=log,
+            )
+            return True
         if action == "cpu_variant":
             variants = step.get("variants") or []
             cpu = next((v for v in variants if "cpu" in str(v.get("name", "")).lower()), None)

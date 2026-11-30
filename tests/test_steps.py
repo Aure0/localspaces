@@ -198,3 +198,39 @@ def test_write_file_copy_from(tmp_path):
 
     asyncio.run(go())
     assert (tmp_path / "dst.env").read_text(encoding="utf-8") == "X=1\n"
+
+
+def test_hf_download_uses_snapshot_download_api(monkeypatch):
+    recorded = []
+
+    async def fake_stream(cmd, **kwargs):
+        recorded.append((list(cmd), kwargs.get("env")))
+        return []
+
+    monkeypatch.setattr("app.steps.stream_cmd", fake_stream)
+
+    async def go():
+        await run_step(
+            {
+                "type": "hf_download",
+                "repo_id": "hexgrad/Kokoro-82M",
+                "dest": "/tmp/models/kokoro",
+                "include": ["*.pth", "voices/*"],
+                "exclude": ["*.md"],
+            },
+            {"_venv": None}, {}, "src", _NullBus(),
+        )
+
+    asyncio.run(go())
+    assert len(recorded) == 2
+    pip_cmd, _ = recorded[0]
+    assert "huggingface_hub" in pip_cmd and "-U" in pip_cmd
+    cmd, env = recorded[1]
+    assert cmd[1] == "-c" and "snapshot_download" in cmd[2]
+    assert "huggingface_hub.commands" not in " ".join(cmd)
+    import json as _json
+    params = _json.loads(cmd[3])
+    assert params["repo_id"] == "hexgrad/Kokoro-82M"
+    assert params["local_dir"] == "/tmp/models/kokoro"
+    assert params["allow_patterns"] == ["*.pth", "voices/*"]
+    assert params["ignore_patterns"] == ["*.md"]

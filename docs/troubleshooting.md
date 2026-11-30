@@ -80,7 +80,11 @@ complété par le fichier `~/.localspaces/logs/app.log`.
 - Les modèles Hugging Face sont volumineux : c'est normal. Relancez l'installation
   (les téléchargements reprennent via le cache). En cas d'échec définitif sur une étape
   marquée `optional`, l'installation continue sans le modèle.
-- Miroir possible : `HF_ENDPOINT=https://hf-mirror.com` (variable d'environnement).
+- Miroir possible : `HF_ENDPOINT=https://hf-mirror.com` (variable d'environnement) ou option « miroir HF ».
+- **`No module named 'huggingface_hub.commands'`** : la CLI interne a été déplacée/supprimée dans
+  `huggingface_hub` v1/v2. Corrigé depuis la v0.1.4 : l'étape `hf_download` utilise l'API Python
+  `snapshot_download` (stable) au lieu du module CLI. Sur un ancien venv, la règle `hf-hub-ancien`
+  fait `pip install -U huggingface_hub` puis retente automatiquement.
 
 ### Somme de contrôle invalide (`sha256`)
 - Le fichier téléchargé est corrompu : supprimez `~/.localspaces/projects/<id>/…` concerné et réinstallez.

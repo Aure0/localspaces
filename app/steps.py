@@ -1,5 +1,6 @@
 import asyncio
 import hashlib
+import json
 import os
 import platform
 import shlex
@@ -198,20 +199,26 @@ async def run_step(step: dict, project: dict, system: dict, src: str, bus) -> No
         await asyncio.to_thread(_download, step["url"], dest, step.get("sha256"), log)
     elif t == "hf_download":
         python = python_for_venv(step.get("venv") or project.get("_venv"))
-        await stream_cmd([python, "-m", "pip", "install", "--disable-pip-version-check", "huggingface_hub"], timeout=600, log=log)
-        cmd = [python, "-m", "huggingface_hub.commands.huggingface_cli", "download", step["repo_id"]]
+        await stream_cmd([python, "-m", "pip", "install", "-U", "--disable-pip-version-check", "huggingface_hub"], timeout=600, log=log)
+        params = {"repo_id": step["repo_id"]}
         if step.get("dest"):
-            cmd += ["--local-dir", step["dest"]]
+            params["local_dir"] = step["dest"]
         if step.get("include"):
-            cmd += ["--include", *step["include"]]
+            params["allow_patterns"] = list(step["include"])
         if step.get("exclude"):
-            cmd += ["--exclude", *step["exclude"]]
+            params["ignore_patterns"] = list(step["exclude"])
         env = {}
         hf = settings_mod.get_settings().get("hf_endpoint")
         if hf:
+            params["endpoint"] = hf
             env["HF_ENDPOINT"] = hf
+        code = (
+            "import json,sys;"
+            "from huggingface_hub import snapshot_download;"
+            "snapshot_download(**json.loads(sys.argv[1]))"
+        )
         log(f"Téléchargement du modèle {step['repo_id']}")
-        await stream_cmd(cmd, env=env or None, timeout=step.get("timeout"), log=log)
+        await stream_cmd([python, "-c", code, json.dumps(params)], env=env or None, timeout=step.get("timeout"), log=log)
     elif t == "script":
         python = python_for_venv(step.get("venv") or project.get("_venv"))
         await stream_cmd([python, step["path"], *step.get("args", [])], cwd=step.get("cwd"), timeout=step.get("timeout"), log=log)

@@ -1,6 +1,6 @@
 [project]
 name = "localspaces"
-version = "0.1.3"
+version = "0.1.4"
 description = "Hub local open source pour détecter le système, installer et lancer des projets ML/AI"
 readme = "README.md"
 requires-python = ">=3.10"

@@ -77,7 +77,7 @@ app/
 catalog/projects/       10 fiches JSON
 demos/                  mini-serveurs locaux pour les projets "bibliothèque"
 static/                 interface web vanilla (thème sombre)
-tests/                  92 tests pytest (aucun réseau requis)
+tests/                  94 tests pytest (aucun réseau requis)
 docs/                   documentation complète
 ```
 

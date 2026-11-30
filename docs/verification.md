@@ -1,6 +1,6 @@
 # Vérification systématique des 10 espaces
 
-Dernière vérification complète : **2026-11-30** (v0.1.3).
+Dernière vérification complète : **2026-11-30** (v0.1.4).
 
 Chaque fiche du catalogue a été vérifiée **étape par étape** contre les sources officielles
 (GitHub du projet, PyPI, Hugging Face, winget, documentation). Cette page liste, par projet,
@@ -51,6 +51,9 @@ recherche winget, lecture des README/Dockerfile/compose officiels.
 - winget `eSpeak-NG.eSpeak-NG` confirmé (v1.52.0) ; étape optionnelle (espeakng-loader embarque
   déjà la lib, le paquet winget reste un filet de sécurité).
 - Correctif démo : le tenseur audio est converti en NumPy (`.cpu().numpy()`) avant `soundfile`.
+- Correctif 0.1.4 (retour utilisateur) : `hf_download` passe par l'API `snapshot_download`
+  (le module CLI `huggingface_hub.commands.huggingface_cli` n'existe plus depuis hub v1/v2 —
+  erreur constatée avec `huggingface_hub` 2.5.0) ; `huggingface_hub` est installé avec `-U`.
 
 ## 5. XTTS v2 (`xtts-v2`)
 
@@ -130,6 +133,8 @@ Vérification approfondie du dépôt `RVC-Project/Retrieval-based-Voice-Conversi
 - Ports du catalogue tous distincts (audit automatique : `python run.py --audit` → 0 problème).
 - Toutes les URLs de lancement sont en `127.0.0.1` (Ollama via env, ComfyUI via `--listen`,
   RVC via `rvc_run.py`, AnythingLLM via override compose, démos via `ThreadingHTTPServer(("127.0.0.1", port))`).
+- Toutes les étapes `hf_download` passent par l'API `huggingface_hub.snapshot_download`
+  (stable v0.x→v2.x), jamais par le module CLI interne.
 
 ## Limites connues
 

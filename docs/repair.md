@@ -26,6 +26,7 @@ avec des stratégies de repli automatiques et un journal clair des décisions pr
 | `torch-sans-cuda` | `CUDA error`, `no kernel image is available`, `Torch not compiled with CUDA`, `No matching distribution found for torch…` | `cpu_variant` : applique la variante `cpu` de l'étape `pip_install` (index `…/whl/cpu`, ou son `requirements` — ex: RVC) | 1 |
 | `ffmpeg-manquant` | `'ffmpeg' is not recognized`, `ffmpeg: command not found` | `install_tool` : `winget install Gyan.FFmpeg` (Windows) | — |
 | `espeak-manquant` | `Can't find espeak`, `espeak-ng … not found` | `install_tool` : `winget install eSpeak-NG.eSpeak-NG` (Windows) | — |
+| `hf-hub-ancien` | `No module named 'huggingface_hub.commands'` (CLI interne supprimée en v1/v2) | `pip_upgrade_package` : `pip install -U huggingface_hub` dans le venv, puis retry | 1 |
 | `docker-manquant` | `'docker' is not recognized`, `Cannot connect to the Docker daemon` | `install_tool` : `winget install Docker.DockerDesktop` (Windows) ; sinon consigne | — |
 | `port-occupe` | `address already in use`, `Errno 10048`, `EADDRINUSE` | `free_port` : tue les processus écoutant sur `run.port` | 1 |
 | `git-pull-non-ff` | `Not possible to fast-forward`, `non-fast-forward` | `git_reset_hard` : `git fetch` + `reset --hard origin/HEAD` puis retry | 1 |
@@ -38,6 +39,7 @@ avec des stratégies de repli automatiques et un journal clair des décisions pr
 |---|---|---|
 | `retry` | simple nouvelle tentative (avec backoff implicite via le délai de la règle) | `installer.py` |
 | `upgrade_pip` | `pip install -U pip setuptools wheel` dans le venv concerné | `installer.py` |
+| `pip_upgrade_package` | `pip install -U <package>` (champ `package` de la règle) dans le venv concerné | `installer.py` |
 | `cpu_variant` | remplace les champs de l'étape par ceux de la variante `cpu` déclarée dans `variants` | `installer.py` |
 | `recreate_venv` | `rm -rf` du venv puis recréation à la tentative suivante | `installer.py` |
 | `install_tool` | winget sur Windows (`Git.Git`, `Gyan.FFmpeg`, `eSpeak-NG.eSpeak-NG`, `Docker.DockerDesktop`) ; consigne sinon | `installer.py` |

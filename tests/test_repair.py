@@ -61,3 +61,11 @@ def test_docker_missing():
 
 def test_torch_variant_unavailable_falls_back_to_cpu():
     assert "cpu_variant" in actions("ERROR: No matching distribution found for torch==2.7.1+cu128")
+
+
+def test_hf_hub_old_cli_module():
+    rules = repair.find_rules(
+        "Error while finding module specification for 'huggingface_hub.commands.huggingface_cli' "
+        "(ModuleNotFoundError: No module named 'huggingface_hub.commands')"
+    )
+    assert any(r["action"] == "pip_upgrade_package" and r.get("package") == "huggingface_hub" for r in rules)
