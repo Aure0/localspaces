@@ -1,0 +1,21 @@
+# CHANGELOG
+
+Toutes les évolutions notables de LocalSpaces sont consignées ici.
+La documentation (`docs/`) est maintenue à jour en même temps que le code.
+
+## [0.1.0] — 2026-11-30
+
+### Ajouté
+- Application initiale : backend FastAPI + interface web locale (thème sombre) sur `127.0.0.1:8787`.
+- Détection automatique des spécifications : OS/édition, CPU, RAM, GPU (NVIDIA/CUDA, AMD ROCm, Apple Silicon), disque, Python/pip, outils (git, docker, winget, brew…), droits admin, WSL (`app/system.py`, `GET /api/system`).
+- Catalogue de **10 projets ML/AI** (`catalog/projects/`) : Ollama, ComfyUI, faster-whisper, Kokoro TTS, XTTS v2, RVC, YOLOv11, LLaVA, AnythingLLM, MusicGen.
+- Moteur d'installation déclaratif (venv, git_clone, pip_install avec variantes CUDA→CPU, command, powershell, winget, brew, download, hf_download, script) avec timeout global par étape et kill propre (`app/steps.py`).
+- Moteur de réparation automatique (git manquant, réseau pip, resolveur pip, CUDA→CPU, port occupé, venv cassé, mémoire) (`app/repair.py`, `app/installer.py`).
+- Lanceur de processus : healthcheck HTTP, libération de port, arrêt d'arbre de processus, arrêt de tous les projets à la fermeture du serveur (`app/runner.py`).
+- Terminal de logs en direct (SSE) pour l'application et chaque projet, avec historique et filtres (`app/logs.py`, `GET /api/logs/stream`).
+- 7 mini-démos locales (`demos/`) pour lancer les projets bibliothèque.
+- 41 tests pytest sans accès réseau.
+- Documentation complète dans `docs/` (installation, architecture, catalogue, réparation, troubleshooting, API, sécurité, développement).
+
+### Sécurité
+- Écoute réservée à la boucle locale ; exposition non locale refusée sauf `LOCALSPACES_ALLOW_REMOTE=1`.

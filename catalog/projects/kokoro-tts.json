@@ -1,0 +1,52 @@
+{
+  "id": "kokoro-tts",
+  "name": "Kokoro TTS",
+  "category": "Audio & Voix",
+  "description": "Synthèse vocale (TTS) de haute qualité avec un modèle de 82 M de paramètres qui tourne même sur CPU.",
+  "icon": "🗣️",
+  "upstream": "https://github.com/hexgrad/kokoro",
+  "docs": "https://github.com/hexgrad/kokoro#readme",
+  "tags": ["tts", "synthese-vocale", "léger", "multilingue"],
+  "min_ram_gb": 4,
+  "min_disk_gb": 2,
+  "gpu_recommended": false,
+  "install": {
+    "steps": [
+      {
+        "id": "venv",
+        "type": "venv",
+        "label": "Création de l'environnement virtuel",
+        "path": "{venv}"
+      },
+      {
+        "id": "deps",
+        "type": "pip_install",
+        "label": "Installation de Kokoro et dépendances",
+        "venv": "{venv}",
+        "packages": ["kokoro>=0.9.4", "soundfile", "torch", "espeak-ng-loader", "phonemizer-fork"],
+        "variants": [
+          { "name": "cuda", "extra_index_url": "https://download.pytorch.org/whl/cu124" },
+          { "name": "cpu", "extra_index_url": "https://download.pytorch.org/whl/cpu" }
+        ],
+        "timeout": 3600
+      }
+    ]
+  },
+  "post_install": [
+    {
+      "id": "model",
+      "type": "hf_download",
+      "label": "Téléchargement du modèle Kokoro-82M (cache Hugging Face)",
+      "venv": "{venv}",
+      "repo_id": "hexgrad/Kokoro-82M",
+      "timeout": 7200
+    }
+  ],
+  "run": {
+    "cmd": ["{venv_python}", "{app_dir}/demos/kokoro_demo.py", "8102"],
+    "cwd": "{project_dir}",
+    "port": 8102,
+    "url": "http://127.0.0.1:8102",
+    "healthcheck": { "url": "http://127.0.0.1:8102/api/health", "timeout_s": 120 }
+  }
+}

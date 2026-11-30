@@ -1,0 +1,56 @@
+{
+  "id": "ollama",
+  "name": "Ollama",
+  "category": "LLM & Chat",
+  "description": "Faites tourner des modèles de langage (Llama, Mistral, Qwen…) entièrement en local via une API simple.",
+  "icon": "🦙",
+  "upstream": "https://github.com/ollama/ollama",
+  "docs": "https://ollama.com",
+  "tags": ["llm", "chat", "api", "local"],
+  "min_ram_gb": 8,
+  "min_disk_gb": 10,
+  "gpu_recommended": true,
+  "install": {
+    "steps": [
+      {
+        "id": "install-windows",
+        "type": "winget",
+        "package_id": "Ollama.Ollama",
+        "platform": "windows",
+        "label": "Installation d'Ollama via winget"
+      },
+      {
+        "id": "install-unix",
+        "type": "command",
+        "platform": "linux",
+        "label": "Installation d'Ollama (script officiel)",
+        "shell": true,
+        "cmd": "curl -fsSL https://ollama.com/install.sh | sh"
+      },
+      {
+        "id": "install-macos",
+        "type": "command",
+        "platform": "darwin",
+        "label": "Installation d'Ollama (script officiel)",
+        "shell": true,
+        "cmd": "curl -fsSL https://ollama.com/install.sh | sh"
+      }
+    ]
+  },
+  "post_install": [
+    {
+      "id": "pull-model",
+      "type": "command",
+      "label": "Téléchargement du modèle llama3.2 (léger)",
+      "cmd": ["ollama", "pull", "llama3.2"],
+      "timeout": 3600,
+      "optional": true
+    }
+  ],
+  "run": {
+    "cmd": ["ollama", "serve"],
+    "port": 11434,
+    "url": "http://127.0.0.1:11434",
+    "healthcheck": { "url": "http://127.0.0.1:11434", "timeout_s": 60 }
+  }
+}

@@ -1,0 +1,48 @@
+{
+  "id": "llava",
+  "name": "LLaVA",
+  "category": "Vision",
+  "description": "Modèle vision-langage local : décrivez et interrogez des images avec un LLM (via Ollama).",
+  "icon": "🖼️",
+  "upstream": "https://github.com/haotian-liu/LLaVA",
+  "docs": "https://ollama.com/library/llava",
+  "tags": ["vlm", "image+texte", "ollama"],
+  "depends_on": ["ollama"],
+  "min_ram_gb": 8,
+  "min_disk_gb": 10,
+  "gpu_recommended": true,
+  "install": {
+    "steps": [
+      {
+        "id": "venv",
+        "type": "venv",
+        "label": "Création de l'environnement virtuel",
+        "path": "{venv}"
+      },
+      {
+        "id": "deps",
+        "type": "pip_install",
+        "label": "Installation du client Ollama",
+        "venv": "{venv}",
+        "packages": ["ollama", "pillow"],
+        "timeout": 1800
+      }
+    ]
+  },
+  "post_install": [
+    {
+      "id": "pull-model",
+      "type": "command",
+      "label": "Téléchargement du modèle llava via Ollama",
+      "cmd": ["ollama", "pull", "llava"],
+      "timeout": 7200
+    }
+  ],
+  "run": {
+    "cmd": ["{venv_python}", "{app_dir}/demos/llava_demo.py", "8105"],
+    "cwd": "{project_dir}",
+    "port": 8105,
+    "url": "http://127.0.0.1:8105",
+    "healthcheck": { "url": "http://127.0.0.1:8105/api/health", "timeout_s": 120 }
+  }
+}

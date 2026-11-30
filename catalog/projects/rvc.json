@@ -1,0 +1,66 @@
+{
+  "id": "rvc",
+  "name": "RVC (Voice Conversion)",
+  "category": "Audio & Voix",
+  "description": "Conversion de voix en temps réel (Retrieval-based Voice Conversion) : changez la voix de n'importe quel audio.",
+  "icon": "🔄",
+  "upstream": "https://github.com/RVC-Project/Retrieval-based-Voice-Conversion-WebUI",
+  "docs": "https://github.com/RVC-Project/Retrieval-based-Voice-Conversion-WebUI#readme",
+  "tags": ["voice-conversion", "audio", "webui"],
+  "min_ram_gb": 8,
+  "min_disk_gb": 10,
+  "gpu_recommended": true,
+  "install": {
+    "steps": [
+      {
+        "id": "clone",
+        "type": "git_clone",
+        "label": "Clonage de RVC WebUI",
+        "url": "https://github.com/RVC-Project/Retrieval-based-Voice-Conversion-WebUI.git",
+        "dest": "{src}"
+      },
+      {
+        "id": "venv",
+        "type": "venv",
+        "label": "Création de l'environnement virtuel",
+        "path": "{venv}"
+      },
+      {
+        "id": "torch",
+        "type": "pip_install",
+        "label": "Installation de PyTorch (variante CUDA puis CPU en repli)",
+        "venv": "{venv}",
+        "packages": ["torch", "torchaudio", "torchvision"],
+        "variants": [
+          { "name": "cuda", "extra_index_url": "https://download.pytorch.org/whl/cu124" },
+          { "name": "cpu", "extra_index_url": "https://download.pytorch.org/whl/cpu" }
+        ],
+        "timeout": 7200
+      },
+      {
+        "id": "deps",
+        "type": "pip_install",
+        "label": "Installation des dépendances RVC",
+        "venv": "{venv}",
+        "requirements": "{src}/requirements.txt",
+        "timeout": 7200
+      },
+      {
+        "id": "faiss",
+        "type": "pip_install",
+        "label": "Installation de faiss (index de voix)",
+        "venv": "{venv}",
+        "packages": ["faiss-cpu"],
+        "optional": true,
+        "timeout": 1800
+      }
+    ]
+  },
+  "run": {
+    "cmd": ["{venv_python}", "infer-web.py", "--port", "7865", "--listen", "127.0.0.1"],
+    "cwd": "{src}",
+    "port": 7865,
+    "url": "http://127.0.0.1:7865",
+    "healthcheck": { "url": "http://127.0.0.1:7865", "timeout_s": 300 }
+  }
+}

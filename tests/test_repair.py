@@ -1,0 +1,27 @@
+from app import repair
+
+
+def actions(text):
+    return {r["action"] for r in repair.find_rules(text)}
+
+
+def test_git_missing():
+    assert "install_tool" in actions("'git' is not recognized as an internal or external command")
+    assert "install_tool" in actions("git: command not found")
+
+
+def test_cuda_fallback():
+    assert "cpu_variant" in actions("CUDA error: no kernel image is available for execution on the device")
+
+
+def test_port_in_use():
+    assert "free_port" in actions("OSError: [Errno 10048] Only one usage of each socket address")
+
+
+def test_network_retry():
+    rules = repair.find_rules("Could not fetch URL https://pypi.org/simple/: Connection timed out")
+    assert any(r["action"] == "retry" and r.get("retry", 0) >= 1 for r in rules)
+
+
+def test_no_match():
+    assert repair.find_rules("tout s'est bien passé") == []

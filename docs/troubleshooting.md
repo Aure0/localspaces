@@ -1,0 +1,125 @@
+# Troubleshooting (dépannage)
+
+Commencez toujours par le **terminal de logs** en bas de l'interface (filtre par projet),
+complété par le fichier `~/.localspaces/logs/app.log`.
+
+## Installation
+
+### « Commande introuvable » au lancement d'un projet
+- **Cause** : le projet n'est pas installé, ou l'exécutable n'est pas dans le PATH.
+- **Solution** : cliquez d'abord sur **Installer** (le bouton **Lancer** est désactivé tant que
+  le projet n'est pas installé — l'API renvoie `409`). Sur Windows, relancez votre terminal
+  après une installation winget (PATH non rafraîchi).
+
+### L'installation échoue sur `git clone`
+- **Cause** : git absent ou dépôt injoignable.
+- **Auto** : règle `git-manquant` → `winget install Git.Git` sur Windows.
+- **Manuel** : installez git (`sudo apt install git`, `brew install git`, installeur officiel),
+  puis **Réinstaller**. Vérifiez votre proxy (`HTTP_PROXY`/`HTTPS_PROXY`) en cas d'erreur réseau.
+
+### Erreurs réseau pip (`Could not fetch URL`, `Connection timed out`, `SSLError`)
+- **Auto** : 3 nouvelles tentatives (règle `pip-reseau`).
+- **Manuel** : définissez `HTTPS_PROXY`, testez `pip install --index-url https://pypi.org/simple <pkg>`,
+  vérifiez pare-feu/antivirus (certificats) et l'horloge système (SSL).
+
+### `CUDA error` / `Torch not compiled with CUDA` / `no kernel image`
+- **Auto** : bascule sur la variante **CPU** de PyTorch (`cpu_variant`) puis retry.
+- **Manuel** : si vous avez un GPU NVIDIA, installez le pilote + CUDA toolkit ; sinon laissez
+  la variante CPU (attendu, plus lent). Vérifiez avec `nvidia-smi`.
+
+### `pip's dependency resolver` / `ResolutionImpossible`
+- **Auto** : `pip`/`setuptools`/`wheel` mis à jour puis retry (règle `pip-resolveur`).
+- **Manuel** : épinglez des versions compatibles dans la fiche du projet (`packages`).
+
+### venv cassé (`ensurepip`, `No module named pip`)
+- **Auto** : le venv est supprimé et recréé (règle `venv-casse`).
+- **Manuel** : supprimez `~/.localspaces/projects/<id>/venv` puis **Réinstaller**.
+
+### L'étape de téléchargement de modèle échoue ou est très lente
+- Les modèles Hugging Face sont volumineux : c'est normal. Relancez l'installation
+  (les téléchargements reprennent via le cache). En cas d'échec définitif sur une étape
+  marquée `optional`, l'installation continue sans le modèle.
+- Miroir possible : `HF_ENDPOINT=https://hf-mirror.com` (variable d'environnement).
+
+### Somme de contrôle invalide (`sha256`)
+- Le fichier téléchargé est corrompu : supprimez `~/.localspaces/projects/<id>/…` concerné et réinstallez.
+
+## Lancement
+
+### `409 Installez d'abord le projet`
+- Cliquez sur **Installer** avant **Lancer**.
+
+### Le port est occupé (`Errno 10048` / `address already in use`)
+- **Auto** : libération du port (règle `free_port`) puis relance.
+- **Manuel Windows** : `netstat -ano | findstr :8188` puis `taskkill /PID <pid> /T /F`.
+- **Manuel Linux/macOS** : `lsof -ti tcp:8188 | xargs kill` (ou `fuser -k 8188/tcp`, `ss -ltnp`).
+- Ou changez `run.port` dans `catalog/projects/<id>.json`.
+
+### Le statut reste « démarrage… »
+- Le healthcheck n'a pas répondu dans le délai (`healthcheck.timeout_s`). Au premier lancement,
+  le chargement d'un modèle peut être long : **attendez**, ou augmentez `timeout_s` dans la fiche.
+- Vérifiez dans le terminal que le service écoute bien sur le port prévu.
+
+### Processus « fantôme » après arrêt
+- Le lanceur tue tout l'arbre de processus (`taskkill /T /F` / `killpg`). À l'arrêt du serveur,
+  tous les projets lancés sont arrêtés automatiquement.
+- **Manuel** : Windows `taskkill /PID <pid> /T /F` ; POSIX `kill <pid>` (voir `ps aux | grep <id>`).
+
+### Deux instances de LocalSpaces
+- Le port 8787 est pris : lancez `python run.py --port 9000`.
+
+## Machine / performances
+
+### Avertissement ⚠ RAM ou disque sur une carte
+- La machine détectée est sous `min_ram_gb` / `min_disk_gb` : choisissez un modèle plus petit
+  (ex: `llama3.2` plutôt que `llama3.1:70b`) ou libérez de l'espace.
+
+### « CUDA out of memory » / `Cannot allocate memory`
+- Règle `memoire-insuffisante` : conseil journalisé. Utilisez un modèle plus petit,
+  fermez les autres applications, ou restez en CPU.
+
+### `LOCALSPACES_HOME` changé après des installations
+- Les venvs embarquent des chemins absolus : **réinstallez** les projets concernés
+  (bouton **Réinstaller** / **Désinstaller** puis **Installer**).
+
+## Windows
+
+- **Droits administrateur** : requis pour winget et certaines installations dans `Program Files`.
+  Clic droit sur le terminal → « Exécuter en tant qu'administrateur ».
+- **ExecutionPolicy** : les scripts PowerShell lancés utilisent déjà `-ExecutionPolicy Bypass`.
+- **WSL** : détecté automatiquement (`os.wsl`). Les projets s'installent dans le système de
+  fichiers WSL ; le GPU NVIDIA fonctionne via `nvidia-smi` sous WSL2.
+
+## AnythingLLM / Docker
+
+### `docker` introuvable
+- Installez Docker Desktop (Windows/macOS) ou le moteur Docker (Linux), redémarrez, puis
+  **Réinstaller** AnythingLLM. Le lancement utilise `docker compose up -d --build`.
+
+## Diagnostic général
+
+```bash
+# L'application répond-elle ?
+python -c "import urllib.request; print(urllib.request.urlopen('http://127.0.0.1:8787/api/health').read())"
+
+# Spécifications détectées
+python -c "import urllib.request,json; d=json.load(urllib.request.urlopen('http://127.0.0.1:8787/api/system?refresh=true')); print(d['os'], d['ram'], d['gpus'])"
+
+# Journal fichier de l'application
+tail -f ~/.localspaces/logs/app.log
+
+# État installé ou non
+cat ~/.localspaces/state.json
+
+# Processus encore actifs après arrêt
+ps aux | grep -E "ollama|comfyui|infer-web"        # Linux/macOS
+netstat -ano | findstr LISTENING                     # Windows
+```
+
+## Réinstallation propre d'un projet
+
+1. **Arrêter** le projet s'il tourne.
+2. **Désinstaller** (supprime `~/.localspaces/projects/<id>` et l'état).
+3. **Installer** à nouveau.
+
+Manuellement : `rm -rf ~/.localspaces/projects/<id>` (POSIX) / `rmdir /s /q %USERPROFILE%\.localspaces\projects\<id>` (Windows).

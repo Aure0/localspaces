@@ -1,0 +1,46 @@
+import asyncio
+import sys
+
+import pytest
+
+from app.steps import StepError, stream_cmd
+
+
+def test_stream_cmd_success_streams_lines():
+    async def go():
+        lines = []
+        out = await stream_cmd([sys.executable, "-c", "print('a'); print('b')"], log=lines.append)
+        assert out == ["a", "b"]
+        assert lines == ["a", "b"]
+
+    asyncio.run(go())
+
+
+def test_stream_cmd_string_is_split_not_unpacked():
+    async def go():
+        out = await stream_cmd("echo bonjour", timeout=30)
+        assert out == ["bonjour"]
+
+    asyncio.run(go())
+
+
+def test_stream_cmd_failure_raises_with_output():
+    async def go():
+        with pytest.raises(StepError) as err:
+            await stream_cmd([sys.executable, "-c", "import sys; print('partial'); sys.exit(7)"], timeout=30)
+        assert "code 7" in str(err.value)
+        assert "partial" in err.value.output
+
+    asyncio.run(go())
+
+
+def test_stream_cmd_timeout_kills_process():
+    async def go():
+        with pytest.raises(StepError) as err:
+            await stream_cmd(
+                [sys.executable, "-c", "import time; print('start', flush=True); time.sleep(60)"],
+                timeout=2,
+            )
+        assert "Délai dépassé" in str(err.value)
+
+    asyncio.run(go())
