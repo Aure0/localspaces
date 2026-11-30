@@ -1,0 +1,38 @@
+{
+  "id": "anythingllm",
+  "name": "AnythingLLM",
+  "category": "Documents & RAG",
+  "description": "Chatbot RAG local sur vos documents (PDF, Word, sites…) avec n'importe quel LLM local ou cloud.",
+  "icon": "📚",
+  "upstream": "https://github.com/Mintplex-Labs/anything-llm",
+  "docs": "https://docs.anythingllm.com",
+  "tags": ["rag", "documents", "chatbot", "pdf"],
+  "min_ram_gb": 8,
+  "min_disk_gb": 5,
+  "gpu_recommended": false,
+  "install": {
+    "steps": [
+      {
+        "id": "check-docker",
+        "type": "command",
+        "label": "Vérification de Docker",
+        "cmd": ["docker", "info"],
+        "timeout": 60
+      },
+      {
+        "id": "clone",
+        "type": "git_clone",
+        "label": "Clonage d'AnythingLLM",
+        "url": "https://github.com/Mintplex-Labs/anything-llm.git",
+        "dest": "{src}"
+      }
+    ]
+  },
+  "run": {
+    "cmd": ["docker", "compose", "-f", "{src}/docker/docker-compose.yml", "up", "-d", "--build"],
+    "cwd": "{src}",
+    "port": 3001,
+    "url": "http://127.0.0.1:3001",
+    "healthcheck": { "url": "http://127.0.0.1:3001", "timeout_s": 600 }
+  }
+}

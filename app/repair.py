@@ -1,0 +1,57 @@
+import re
+
+RULES = [
+    {
+        "name": "git-manquant",
+        "pattern": r"'git' is not recognized|git: command not found|No such file or directory: 'git'|xcrun: error",
+        "action": "install_tool",
+        "tool": "git",
+    },
+    {
+        "name": "pip-reseau",
+        "pattern": r"Could not fetch URL|Connection (timed out|refused|reset)|Temporary failure in name resolution|SSLError|Read timed out|Name or service not known",
+        "action": "retry",
+        "retry": 3,
+    },
+    {
+        "name": "pip-resolveur",
+        "pattern": r"pip's dependency resolver|ResolutionImpossible|conflict is caused by",
+        "action": "upgrade_pip",
+        "retry": 2,
+    },
+    {
+        "name": "torch-sans-cuda",
+        "pattern": r"CUDA error|no kernel image is available|Torch not compiled with CUDA|Expected all tensors to be on the same device",
+        "action": "cpu_variant",
+        "retry": 1,
+    },
+    {
+        "name": "port-occupe",
+        "pattern": r"address already in use|Errno 98|Errno 10048|Only one usage of each socket address|EADDRINUSE",
+        "action": "free_port",
+        "retry": 1,
+    },
+    {
+        "name": "venv-casse",
+        "pattern": r"ensurepip|venv creation failed|No module named pip|bad interpreter",
+        "action": "recreate_venv",
+        "retry": 1,
+    },
+    {
+        "name": "memoire-insuffisante",
+        "pattern": r"Cannot allocate memory|MemoryError|out of memory|Killed process|CUDA out of memory",
+        "action": "log_only",
+        "retry": 0,
+    },
+]
+
+
+def find_rules(text: str) -> list[dict]:
+    found = []
+    for rule in RULES:
+        try:
+            if re.search(rule["pattern"], text, re.IGNORECASE | re.MULTILINE):
+                found.append(rule)
+        except re.error:
+            continue
+    return found

@@ -1,0 +1,61 @@
+{
+  "id": "musicgen",
+  "name": "MusicGen",
+  "category": "Musique",
+  "description": "Génération de musique à partir d'une description textuelle avec le modèle MusicGen de Meta.",
+  "icon": "🎵",
+  "upstream": "https://github.com/facebookresearch/audiocraft",
+  "docs": "https://ai.meta.com/blog/audiocraft-musicgen-musiclm/",
+  "tags": ["musique", "génération-audio", "meta"],
+  "min_ram_gb": 8,
+  "min_disk_gb": 10,
+  "gpu_recommended": true,
+  "install": {
+    "steps": [
+      {
+        "id": "venv",
+        "type": "venv",
+        "label": "Création de l'environnement virtuel",
+        "path": "{venv}"
+      },
+      {
+        "id": "torch",
+        "type": "pip_install",
+        "label": "Installation de PyTorch (variante CUDA puis CPU en repli)",
+        "venv": "{venv}",
+        "packages": ["torch", "torchaudio"],
+        "variants": [
+          { "name": "cuda", "extra_index_url": "https://download.pytorch.org/whl/cu124" },
+          { "name": "cpu", "extra_index_url": "https://download.pytorch.org/whl/cpu" }
+        ],
+        "timeout": 7200
+      },
+      {
+        "id": "deps",
+        "type": "pip_install",
+        "label": "Installation de Transformers et dépendances audio",
+        "venv": "{venv}",
+        "packages": ["transformers>=4.44", "scipy", "soundfile", "sentencepiece"],
+        "timeout": 3600
+      }
+    ]
+  },
+  "post_install": [
+    {
+      "id": "model",
+      "type": "hf_download",
+      "label": "Téléchargement du modèle musicgen-small",
+      "venv": "{venv}",
+      "repo_id": "facebook/musicgen-small",
+      "dest": "{project_dir}/models/musicgen-small",
+      "timeout": 14400
+    }
+  ],
+  "run": {
+    "cmd": ["{venv_python}", "{app_dir}/demos/musicgen_demo.py", "8107", "{project_dir}/models/musicgen-small"],
+    "cwd": "{project_dir}",
+    "port": 8107,
+    "url": "http://127.0.0.1:8107",
+    "healthcheck": { "url": "http://127.0.0.1:8107/api/health", "timeout_s": 300 }
+  }
+}

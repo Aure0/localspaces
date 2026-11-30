@@ -1,0 +1,60 @@
+{
+  "id": "yolov11",
+  "name": "YOLOv11",
+  "category": "Vision",
+  "description": "Détection, segmentation et pose d'objets en temps réel avec le dernier YOLO d'Ultralytics.",
+  "icon": "👁️",
+  "upstream": "https://github.com/ultralytics/ultralytics",
+  "docs": "https://docs.ultralytics.com/models/yolov11/",
+  "tags": ["detection", "segmentation", "vision", "temps-réel"],
+  "min_ram_gb": 4,
+  "min_disk_gb": 5,
+  "gpu_recommended": true,
+  "install": {
+    "steps": [
+      {
+        "id": "venv",
+        "type": "venv",
+        "label": "Création de l'environnement virtuel",
+        "path": "{venv}"
+      },
+      {
+        "id": "torch",
+        "type": "pip_install",
+        "label": "Installation de PyTorch (variante CUDA puis CPU en repli)",
+        "venv": "{venv}",
+        "packages": ["torch", "torchvision"],
+        "variants": [
+          { "name": "cuda", "extra_index_url": "https://download.pytorch.org/whl/cu124" },
+          { "name": "cpu", "extra_index_url": "https://download.pytorch.org/whl/cpu" }
+        ],
+        "timeout": 7200
+      },
+      {
+        "id": "deps",
+        "type": "pip_install",
+        "label": "Installation d'Ultralytics",
+        "venv": "{venv}",
+        "packages": ["ultralytics"],
+        "timeout": 3600
+      }
+    ]
+  },
+  "post_install": [
+    {
+      "id": "weights",
+      "type": "download",
+      "label": "Téléchargement des poids yolov11n (léger)",
+      "url": "https://github.com/ultralytics/assets/releases/download/v8.3.0/yolov11n.pt",
+      "dest": "{project_dir}/models/yolov11n.pt",
+      "timeout": 1800
+    }
+  ],
+  "run": {
+    "cmd": ["{venv_python}", "{app_dir}/demos/yolo_demo.py", "8104", "{project_dir}/models/yolov11n.pt"],
+    "cwd": "{project_dir}",
+    "port": 8104,
+    "url": "http://127.0.0.1:8104",
+    "healthcheck": { "url": "http://127.0.0.1:8104/api/health", "timeout_s": 180 }
+  }
+}

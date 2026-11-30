@@ -1,0 +1,70 @@
+{
+  "id": "comfyui",
+  "name": "ComfyUI",
+  "category": "Images",
+  "description": "Génération d'images Stable Diffusion via un graphe de nœuds, 100 % local, optimisé GPU ou CPU.",
+  "icon": "🎨",
+  "upstream": "https://github.com/comfyanonymous/ComfyUI",
+  "docs": "https://docs.comfy.org",
+  "tags": ["stable-diffusion", "image", "gpu", "workflows"],
+  "min_ram_gb": 8,
+  "min_disk_gb": 20,
+  "gpu_recommended": true,
+  "install": {
+    "steps": [
+      {
+        "id": "clone",
+        "type": "git_clone",
+        "label": "Clonage de ComfyUI",
+        "url": "https://github.com/comfyanonymous/ComfyUI.git",
+        "dest": "{src}"
+      },
+      {
+        "id": "venv",
+        "type": "venv",
+        "label": "Création de l'environnement virtuel",
+        "path": "{venv}"
+      },
+      {
+        "id": "torch",
+        "type": "pip_install",
+        "label": "Installation de PyTorch (variante CUDA puis CPU en repli)",
+        "venv": "{venv}",
+        "packages": ["torch", "torchvision", "torchaudio"],
+        "variants": [
+          { "name": "cuda", "extra_index_url": "https://download.pytorch.org/whl/cu124" },
+          { "name": "cpu", "extra_index_url": "https://download.pytorch.org/whl/cpu" }
+        ],
+        "timeout": 7200
+      },
+      {
+        "id": "deps",
+        "type": "pip_install",
+        "label": "Installation des dépendances ComfyUI",
+        "venv": "{venv}",
+        "requirements": "{src}/requirements.txt",
+        "timeout": 7200
+      }
+    ]
+  },
+  "post_install": [
+    {
+      "id": "model",
+      "type": "hf_download",
+      "label": "Téléchargement d'un modèle de diffusion (optionnel)",
+      "venv": "{venv}",
+      "repo_id": "runwayml/stable-diffusion-v1-5",
+      "include": ["v1-5-pruned-emaonly.safetensors"],
+      "dest": "{src}/models/checkpoints",
+      "optional": true,
+      "timeout": 14400
+    }
+  ],
+  "run": {
+    "cmd": ["{venv_python}", "main.py", "--listen", "127.0.0.1", "--port", "8188"],
+    "cwd": "{src}",
+    "port": 8188,
+    "url": "http://127.0.0.1:8188",
+    "healthcheck": { "url": "http://127.0.0.1:8188", "timeout_s": 300 }
+  }
+}

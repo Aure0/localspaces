@@ -1,0 +1,60 @@
+{
+  "id": "xtts-v2",
+  "name": "XTTS v2",
+  "category": "Audio & Voix",
+  "description": "TTS multilingue de Meta/Coqui avec clonage de voix à partir d'un court extrait audio.",
+  "icon": "🎭",
+  "upstream": "https://github.com/coqui-ai/TTS",
+  "docs": "https://docs.coqui.ai/en/latest/models/xtts.html",
+  "tags": ["tts", "clonage-de-voix", "multilingue"],
+  "min_ram_gb": 8,
+  "min_disk_gb": 6,
+  "gpu_recommended": true,
+  "install": {
+    "steps": [
+      {
+        "id": "venv",
+        "type": "venv",
+        "label": "Création de l'environnement virtuel",
+        "path": "{venv}"
+      },
+      {
+        "id": "torch",
+        "type": "pip_install",
+        "label": "Installation de PyTorch (variante CUDA puis CPU en repli)",
+        "venv": "{venv}",
+        "packages": ["torch", "torchaudio"],
+        "variants": [
+          { "name": "cuda", "extra_index_url": "https://download.pytorch.org/whl/cu124" },
+          { "name": "cpu", "extra_index_url": "https://download.pytorch.org/whl/cpu" }
+        ],
+        "timeout": 7200
+      },
+      {
+        "id": "deps",
+        "type": "pip_install",
+        "label": "Installation de Coqui TTS",
+        "venv": "{venv}",
+        "packages": ["TTS>=0.22.0"],
+        "timeout": 3600
+      }
+    ]
+  },
+  "post_install": [
+    {
+      "id": "model",
+      "type": "command",
+      "label": "Pré-téléchargement du modèle XTTS v2 (cache Coqui)",
+      "cmd": ["{venv_python}", "-c", "from TTS.api import TTS; TTS(model_name='tts_models/multilingual/multi-dataset/xtts_v2')"],
+      "timeout": 14400,
+      "optional": true
+    }
+  ],
+  "run": {
+    "cmd": ["{venv_python}", "{app_dir}/demos/xtts_demo.py", "8103"],
+    "cwd": "{project_dir}",
+    "port": 8103,
+    "url": "http://127.0.0.1:8103",
+    "healthcheck": { "url": "http://127.0.0.1:8103/api/health", "timeout_s": 180 }
+  }
+}

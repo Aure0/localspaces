@@ -1,0 +1,49 @@
+{
+  "id": "faster-whisper",
+  "name": "faster-whisper",
+  "category": "Audio & Voix",
+  "description": "Transcription audio (speech-to-text) ultra-rapide avec Whisper, optimisée CTranslate2, 100 % locale.",
+  "icon": "🎙️",
+  "upstream": "https://github.com/SYSTRAN/faster-whisper",
+  "docs": "https://github.com/SYSTRAN/faster-whisper#readme",
+  "tags": ["stt", "whisper", "transcription", "audio"],
+  "min_ram_gb": 4,
+  "min_disk_gb": 5,
+  "gpu_recommended": true,
+  "install": {
+    "steps": [
+      {
+        "id": "venv",
+        "type": "venv",
+        "label": "Création de l'environnement virtuel",
+        "path": "{venv}"
+      },
+      {
+        "id": "deps",
+        "type": "pip_install",
+        "label": "Installation de faster-whisper",
+        "venv": "{venv}",
+        "packages": ["faster-whisper", "fastapi", "uvicorn", "python-multipart"],
+        "timeout": 3600
+      }
+    ]
+  },
+  "post_install": [
+    {
+      "id": "model",
+      "type": "hf_download",
+      "label": "Téléchargement du modèle Whisper 'small'",
+      "venv": "{venv}",
+      "repo_id": "Systran/faster-whisper-small",
+      "dest": "{project_dir}/models/faster-whisper-small",
+      "timeout": 7200
+    }
+  ],
+  "run": {
+    "cmd": ["{venv_python}", "{app_dir}/demos/whisper_demo.py", "8101", "{project_dir}/models/faster-whisper-small"],
+    "cwd": "{project_dir}",
+    "port": 8101,
+    "url": "http://127.0.0.1:8101",
+    "healthcheck": { "url": "http://127.0.0.1:8101/api/health", "timeout_s": 120 }
+  }
+}
