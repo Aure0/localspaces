@@ -19,6 +19,22 @@
         "path": "{venv}"
       },
       {
+        "id": "ffmpeg-win",
+        "type": "winget",
+        "platform": "windows",
+        "package_id": "Gyan.FFmpeg",
+        "label": "Installation de ffmpeg (audio)",
+        "optional": true
+      },
+      {
+        "id": "espeak-win",
+        "type": "winget",
+        "platform": "windows",
+        "package_id": "eSpeak-NG.eSpeak-NG",
+        "label": "Installation d'espeak-ng (phonémisation)",
+        "optional": true
+      },
+      {
         "id": "torch",
         "type": "pip_install",
         "label": "Installation de PyTorch (variante CUDA puis CPU en repli)",

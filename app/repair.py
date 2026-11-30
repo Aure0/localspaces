@@ -38,6 +38,18 @@ RULES = [
         "retry": 1,
     },
     {
+        "name": "ffmpeg-manquant",
+        "pattern": r"'ffmpeg' is not recognized|ffmpeg: command not found|No such file or directory: 'ffmpeg'|ffmpeg executable not found|ffmpeg was not found",
+        "action": "install_tool",
+        "tool": "ffmpeg",
+    },
+    {
+        "name": "espeak-manquant",
+        "pattern": r"espeak.*(not found|not recognized|No such file)|Can't find espeak|espeak-ng.*not found",
+        "action": "install_tool",
+        "tool": "espeak",
+    },
+    {
         "name": "memoire-insuffisante",
         "pattern": r"Cannot allocate memory|MemoryError|out of memory|Killed process|CUDA out of memory",
         "action": "log_only",

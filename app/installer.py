@@ -82,7 +82,9 @@ class JobManager:
                 await steps.run_step(step, project, self.system, src, self.bus)
                 job_step["status"] = "success"
                 return
-            except steps.StepError as exc:
+            except Exception as exc:
+                if not isinstance(exc, steps.StepError):
+                    exc = steps.StepError(f"Erreur interne: {exc!r}", "")
                 job_step["status"] = "error"
                 detail = str(exc) + ("\n" + _tail(exc.output) if exc.output else "")
                 self.bus.publish(src, "error", f"Erreur à l'étape '{label}': {detail}")
@@ -143,7 +145,11 @@ class JobManager:
         if action == "install_tool":
             tool = rule.get("tool", "git")
             if steps.current_platform() == "windows":
-                winget_id = {"git": "Git.Git"}.get(tool, f"{tool}.{tool}")
+                winget_id = {
+                    "git": "Git.Git",
+                    "ffmpeg": "Gyan.FFmpeg",
+                    "espeak": "eSpeak-NG.eSpeak-NG",
+                }.get(tool, f"{tool}.{tool}")
                 await steps.stream_cmd(
                     ["winget", "install", "--id", winget_id, "-e",
                      "--accept-package-agreements", "--accept-source-agreements"],

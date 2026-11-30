@@ -3,7 +3,25 @@ import sys
 
 import pytest
 
-from app.steps import StepError, stream_cmd
+from app.steps import StepError, python_for_venv, stream_cmd
+
+
+def test_python_for_venv_posix(tmp_path):
+    venv = tmp_path / "venv"
+    py = venv / "bin" / "python"
+    py.parent.mkdir(parents=True)
+    py.touch()
+    assert python_for_venv(str(venv), platform_name="posix") == str(py)
+    assert python_for_venv(str(tmp_path / "inexistant"), platform_name="posix") == sys.executable
+    assert python_for_venv(None) == sys.executable
+
+
+def test_python_for_venv_windows(tmp_path):
+    venv = tmp_path / "venv"
+    py = venv / "Scripts" / "python.exe"
+    py.parent.mkdir(parents=True)
+    py.touch()
+    assert python_for_venv(str(venv), platform_name="nt") == str(py)
 
 
 def test_stream_cmd_success_streams_lines():

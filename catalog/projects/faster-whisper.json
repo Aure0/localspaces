@@ -19,6 +19,14 @@
         "path": "{venv}"
       },
       {
+        "id": "ffmpeg-win",
+        "type": "winget",
+        "platform": "windows",
+        "package_id": "Gyan.FFmpeg",
+        "label": "Installation de ffmpeg (décodage audio)",
+        "optional": true
+      },
+      {
         "id": "deps",
         "type": "pip_install",
         "label": "Installation de faster-whisper",

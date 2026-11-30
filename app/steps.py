@@ -20,9 +20,13 @@ def current_platform() -> str:
     return {"windows": "windows", "linux": "linux", "darwin": "darwin"}.get(s, s)
 
 
-def python_for_venv(venv: str | None) -> str:
+def _venv_rel_parts(platform_name: str) -> tuple[str, str]:
+    return ("Scripts", "python.exe") if platform_name == "nt" else ("bin", "python")
+
+
+def python_for_venv(venv: str | None, platform_name: str | None = None) -> str:
     if venv:
-        p = Path(venv) / ("Scripts" / "python.exe" if os.name == "nt" else "bin" / "python")
+        p = Path(venv).joinpath(*_venv_rel_parts(platform_name or os.name))
         if p.exists():
             return str(p)
     return sys.executable
