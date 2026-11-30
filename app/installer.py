@@ -7,6 +7,11 @@ from app import repair, steps, storage
 from app.runner import free_port
 
 
+def _tail(text: str, n: int = 30) -> str:
+    lines = text.splitlines()
+    return "\n".join(lines[-n:]) if len(lines) > n else text
+
+
 class JobManager:
     def __init__(self, bus, system_info: dict):
         self.bus = bus
@@ -79,7 +84,8 @@ class JobManager:
                 return
             except steps.StepError as exc:
                 job_step["status"] = "error"
-                self.bus.publish(src, "error", f"Erreur à l'étape '{label}': {exc}")
+                detail = str(exc) + ("\n" + _tail(exc.output) if exc.output else "")
+                self.bus.publish(src, "error", f"Erreur à l'étape '{label}': {detail}")
                 text = f"{exc.output}\n{exc}"
                 rules = repair.find_rules(text)
                 for rule in rules:

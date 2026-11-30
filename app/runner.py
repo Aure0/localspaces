@@ -1,6 +1,6 @@
 import asyncio
 import os
-import platform
+import re
 import signal
 import socket
 import subprocess
@@ -46,6 +46,15 @@ def _pids_on_port(port: int) -> list[str]:
                     break
             except Exception:
                 continue
+        if not pids:
+            try:
+                proc = subprocess.run(["ss", "-ltnp"], capture_output=True, text=True, timeout=10)
+                if proc.returncode == 0:
+                    for line in proc.stdout.splitlines():
+                        if f":{port} " in line:
+                            pids.extend(m.group(1) for m in re.finditer(r"pid=(\d+)", line))
+            except Exception:
+                pass
     return sorted(set(pids))
 
 
@@ -103,16 +112,20 @@ class Runner:
             kwargs["creationflags"] = subprocess.CREATE_NEW_PROCESS_GROUP
         else:
             kwargs["start_new_session"] = True
-        proc = subprocess.Popen(
-            cmd,
-            cwd=run.get("cwd"),
-            env=env,
-            stdout=subprocess.PIPE,
-            stderr=subprocess.STDOUT,
-            text=True,
-            bufsize=1,
-            **kwargs,
-        )
+        try:
+            proc = subprocess.Popen(
+                [str(c) for c in cmd],
+                cwd=run.get("cwd"),
+                env=env,
+                stdout=subprocess.PIPE,
+                stderr=subprocess.STDOUT,
+                text=True,
+                bufsize=1,
+                **kwargs,
+            )
+        except FileNotFoundError as exc:
+            self.bus.publish(src, "error", f"Commande introuvable: {cmd[0]} — le projet est-il bien installé ?")
+            raise RuntimeError(f"Commande introuvable: {cmd[0]} (projet non installé ?)") from exc
         entry = {
             "proc": proc,
             "project": project,
@@ -141,10 +154,13 @@ class Runner:
     async def _monitor(self, entry: dict) -> None:
         proc = entry["proc"]
         rc = await asyncio.to_thread(proc.wait)
-        if entry["proc"].poll() is not None:
-            entry["status"] = "stopped" if rc == 0 else "error"
-            level = "info" if rc == 0 else "error"
-            self.bus.publish(entry["src"], level, f"Processus terminé (code {rc}).")
+        entry["status"] = "stopped" if rc == 0 else "error"
+        level = "info" if rc == 0 else "error"
+        self.bus.publish(entry["src"], level, f"Processus terminé (code {rc}).")
+
+    async def stop_all(self) -> None:
+        for pid in list(self.procs):
+            await self.stop(pid)
 
     async def _healthcheck(self, entry: dict, hc: dict) -> None:
         url = hc["url"]

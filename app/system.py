@@ -8,6 +8,8 @@ import sys
 import time
 from pathlib import Path
 
+from app.config import home_dir
+
 _CACHE: dict = {"ts": 0.0, "data": None}
 CACHE_TTL = 60
 
@@ -236,7 +238,7 @@ def _is_admin() -> bool:
 
 
 def detect(home=None) -> dict:
-    home = home or Path.home()
+    home = home or home_dir()
     return {
         "os": _os_info(),
         "cpu": _cpu_info(),

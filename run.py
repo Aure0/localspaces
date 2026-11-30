@@ -2,7 +2,7 @@ import argparse
 import os
 import sys
 
-from app.config import APP_NAME, DEFAULT_HOST, DEFAULT_PORT, is_loopback
+from app.config import APP_NAME, DEFAULT_HOST, DEFAULT_PORT, VERSION, is_loopback
 
 
 def main() -> None:
@@ -13,7 +13,12 @@ def main() -> None:
     parser.add_argument("--host", default=os.environ.get("LOCALSPACES_HOST", DEFAULT_HOST))
     parser.add_argument("--port", type=int, default=int(os.environ.get("LOCALSPACES_PORT", DEFAULT_PORT)))
     parser.add_argument("--open", action="store_true", help="Ouvre le navigateur automatiquement")
+    parser.add_argument("--version", action="store_true", help="Affiche la version et quitte")
     args = parser.parse_args()
+
+    if args.version:
+        print(f"{APP_NAME} {VERSION}")
+        return
 
     if not is_loopback(args.host):
         print("Refus: LocalSpaces n'écoute que sur une adresse locale (127.0.0.1 / localhost).")

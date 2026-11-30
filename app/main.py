@@ -12,7 +12,7 @@ from fastapi.staticfiles import StaticFiles
 from app import catalog as catalog_mod
 from app import storage
 from app import system as system_mod
-from app.config import APP_NAME, VERSION, home_dir
+from app.config import APP_NAME, VERSION, home_dir, projects_dir
 from app.installer import JobManager
 from app.logs import BusLogHandler, LogBus
 from app.runner import Runner
@@ -41,8 +41,12 @@ async def lifespan(app: FastAPI):
     app.state.runner = runner
     app.state.jobs = JobManager(bus, system_mod.detect_cached())
     app.state.catalog = catalog_mod.load_catalog()
+    bus.set_loop(asyncio.get_running_loop())
     bus.publish("app", "info", f"{APP_NAME} v{VERSION} démarré — données: {home} — {len(app.state.catalog)} projets dans le catalogue.")
     yield
+    for pid in list(runner.procs):
+        await runner.stop(pid)
+    bus.publish("app", "info", f"{APP_NAME} arrêté.")
 
 
 app = FastAPI(title=APP_NAME, version=VERSION, lifespan=lifespan)
@@ -77,7 +81,9 @@ def health():
 
 
 @app.get("/api/system")
-def get_system():
+def get_system(refresh: bool = False):
+    if refresh:
+        return system_mod.detect()
     return system_mod.detect_cached()
 
 
@@ -117,6 +123,13 @@ async def install_project(project_id: str):
         raise HTTPException(404, f"Projet inconnu: {project_id}")
     if storage.is_installed(project_id):
         return {"job_id": None, "already_installed": True}
+    existing = next(
+        (j for j in app.state.jobs.jobs.values()
+         if j["project_id"] == project_id and j["status"] in ("pending", "running")),
+        None,
+    )
+    if existing:
+        return {"job_id": existing["id"], "already_running": True}
     resolved = catalog_mod.load_project(project_id)
     job = app.state.jobs.create_job(project_id)
     asyncio.create_task(app.state.jobs.run_install(resolved, job))
@@ -148,7 +161,6 @@ async def uninstall_project(project_id: str):
     if not _find_project(project_id):
         raise HTTPException(404, f"Projet inconnu: {project_id}")
     await runner.stop(project_id)
-    from app.config import projects_dir
     shutil.rmtree(projects_dir() / project_id, ignore_errors=True)
     storage.mark_uninstalled(project_id)
     bus.publish("app", "info", f"Projet '{project_id}' désinstallé.")

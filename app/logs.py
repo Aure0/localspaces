@@ -1,5 +1,6 @@
 import asyncio
 import logging
+import threading
 import time
 from collections import deque
 
@@ -9,6 +10,11 @@ class LogBus:
         self.maxlen = maxlen
         self.buffers: dict[str, deque] = {}
         self.subscribers: set[asyncio.Queue] = set()
+        self.loop: asyncio.AbstractEventLoop | None = None
+        self._lock = threading.Lock()
+
+    def set_loop(self, loop: asyncio.AbstractEventLoop) -> None:
+        self.loop = loop
 
     def publish(self, source: str, level: str, message: str) -> dict:
         rec = {
@@ -17,21 +23,33 @@ class LogBus:
             "level": level,
             "message": str(message).rstrip("\n"),
         }
-        self.buffers.setdefault(source, deque(maxlen=self.maxlen)).append(rec)
-        for q in list(self.subscribers):
-            try:
-                q.put_nowait(rec)
-            except asyncio.QueueFull:
-                pass
+        with self._lock:
+            self.buffers.setdefault(source, deque(maxlen=self.maxlen)).append(rec)
+            subs = list(self.subscribers)
+        for q in subs:
+            delivered = False
+            if self.loop is not None:
+                try:
+                    self.loop.call_soon_threadsafe(q.put_nowait, rec)
+                    delivered = True
+                except RuntimeError:
+                    delivered = False
+            if not delivered:
+                try:
+                    q.put_nowait(rec)
+                except asyncio.QueueFull:
+                    pass
         return rec
 
     def subscribe(self) -> asyncio.Queue:
         q: asyncio.Queue = asyncio.Queue(maxsize=10000)
-        self.subscribers.add(q)
+        with self._lock:
+            self.subscribers.add(q)
         return q
 
     def unsubscribe(self, q: asyncio.Queue) -> None:
-        self.subscribers.discard(q)
+        with self._lock:
+            self.subscribers.discard(q)
 
     def history(self, source: str = "all", limit: int = 500) -> list[dict]:
         if limit is not None and limit <= 0:

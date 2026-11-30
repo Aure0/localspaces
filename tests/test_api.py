@@ -2,11 +2,11 @@ import asyncio
 import socket
 import sys
 
+import pytest
 from fastapi.testclient import TestClient
 
 from app import storage
 from app.installer import JobManager
-from app.logs import LogBus
 from app.main import app, bus
 from app.runner import Runner
 
@@ -134,3 +134,52 @@ def test_unknown_project_404():
     with TestClient(app) as client:
         assert client.get("/api/projects/inconnu").status_code == 404
         assert client.post("/api/projects/inconnu/install").status_code == 404
+
+
+def test_system_refresh():
+    with TestClient(app) as client:
+        r = client.get("/api/system?refresh=true")
+        assert r.status_code == 200
+        assert "detected_at" in r.json()
+
+
+def test_project_logs_endpoint():
+    with TestClient(app) as client:
+        bus.publish("project:ollama", "info", "ligne de test")
+        r = client.get("/api/projects/ollama/logs?limit=10")
+        assert r.status_code == 200
+        messages = [rec["message"] for rec in r.json()["logs"]]
+        assert "ligne de test" in messages
+
+
+def test_sse_stream_backlog():
+    with TestClient(app) as client:
+        bus.publish("app", "info", "ligne-test-sse")
+        with client.stream("GET", "/api/logs/stream?source=app&tail=1000") as r:
+            assert r.status_code == 200
+            assert r.headers["content-type"].startswith("text/event-stream")
+            got = []
+            for line in r.iter_lines():
+                if line.startswith("data: "):
+                    got.append(line)
+                    if any("ligne-test-sse" in g for g in got):
+                        break
+                    if len(got) >= 200:
+                        break
+            assert any("ligne-test-sse" in g for g in got)
+
+
+def test_runner_bad_command_raises_clean_error():
+    runner = Runner(bus)
+    project = {
+        "id": "badcmd",
+        "name": "BadCmd",
+        "run": {"cmd": ["commande-inexistante-xyz123"], "port": None, "url": None},
+    }
+
+    async def go():
+        with pytest.raises(RuntimeError, match="Commande introuvable"):
+            await runner.start(project)
+
+    asyncio.run(go())
+    assert "badcmd" not in runner.procs

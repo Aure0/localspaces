@@ -2,8 +2,10 @@ import asyncio
 import hashlib
 import os
 import platform
+import shlex
 import sys
 import urllib.request
+from collections import deque
 from pathlib import Path
 
 
@@ -30,36 +32,54 @@ async def stream_cmd(cmd, cwd=None, env=None, timeout: int = 1800, shell: bool =
     merged = dict(os.environ)
     merged.update(env or {})
     if shell:
+        shown = cmd if isinstance(cmd, str) else " ".join(map(str, cmd))
         proc = await asyncio.create_subprocess_shell(
-            cmd if isinstance(cmd, str) else " ".join(cmd),
+            shown,
             cwd=cwd, env=merged,
             stdout=asyncio.subprocess.PIPE, stderr=asyncio.subprocess.STDOUT,
         )
     else:
+        argv = shlex.split(cmd) if isinstance(cmd, str) else [str(c) for c in cmd]
+        shown = " ".join(argv)
         proc = await asyncio.create_subprocess_exec(
-            *cmd,
+            *argv,
             cwd=cwd, env=merged,
             stdout=asyncio.subprocess.PIPE, stderr=asyncio.subprocess.STDOUT,
         )
-    output_lines: list[str] = []
+    output: deque = deque(maxlen=2000)
     assert proc.stdout is not None
+    loop = asyncio.get_running_loop()
+    deadline = loop.time() + max(int(timeout), 1)
+    timed_out = False
     try:
         while True:
-            line = await proc.stdout.readline()
+            remaining = deadline - loop.time()
+            if remaining <= 0:
+                timed_out = True
+                break
+            try:
+                line = await asyncio.wait_for(proc.stdout.readline(), timeout=remaining)
+            except asyncio.TimeoutError:
+                timed_out = True
+                break
             if not line:
                 break
             text = line.decode(errors="replace").rstrip()
-            output_lines.append(text)
+            output.append(text)
             if log:
                 log(text)
     except asyncio.CancelledError:
         proc.kill()
+        await proc.wait()
         raise
-    rc = await asyncio.wait_for(proc.wait(), timeout=max(timeout, 1))
+    if timed_out:
+        proc.kill()
+        await proc.wait()
+        raise StepError(f"Délai dépassé après {timeout}s : {shown}", "\n".join(output))
+    rc = await proc.wait()
     if rc != 0:
-        shown = cmd if isinstance(cmd, str) else " ".join(cmd)
-        raise StepError(f"Commande échouée (code {rc}) : {shown}", "\n".join(output_lines))
-    return output_lines
+        raise StepError(f"Commande échouée (code {rc}) : {shown}", "\n".join(output))
+    return list(output)
 
 
 def _download(url: str, dest: Path, sha256: str | None, log) -> None:

@@ -30,6 +30,7 @@ class Handler(_common.DemoHandler):
         if not text:
             raise ValueError("champ 'text' requis")
         speaker_wav = None
+        out_path = None
         speaker_b64 = body.get("speaker_b64")
         if speaker_b64:
             with tempfile.NamedTemporaryFile(delete=False, suffix=".wav") as fh:
@@ -50,7 +51,7 @@ class Handler(_common.DemoHandler):
         finally:
             if speaker_wav:
                 os.unlink(speaker_wav)
-            if os.path.exists(out_path):
+            if out_path and os.path.exists(out_path):
                 os.unlink(out_path)
 
 

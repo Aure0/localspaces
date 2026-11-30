@@ -36,9 +36,9 @@ function fmtBytesGb(gb) {
   return gb == null ? "?" : gb >= 1 ? `${gb} Go` : `${Math.round(gb * 1024)} Mo`;
 }
 
-async function loadSystem() {
+async function loadSystem(refresh = false) {
   try {
-    state.system = await api("/api/system");
+    state.system = await api("/api/system" + (refresh ? "?refresh=true" : ""));
     const s = state.system;
     const os = s.os.edition || s.os.distro || `${s.os.system} ${s.os.release}`;
     const cpu = `${s.cpu.model} · ${s.cpu.cores} cœurs`;
@@ -163,7 +163,6 @@ async function loadCatalog() {
 async function refreshStatuses() {
   try {
     const data = await api("/api/catalog");
-    const prev = new Map(state.projects.map((p) => [p.id, p.status]));
     state.projects = data.projects;
     renderGrid();
   } catch (e) {}
@@ -291,7 +290,7 @@ function initTerminal() {
 
 document.addEventListener("DOMContentLoaded", async () => {
   $("#search").addEventListener("input", (e) => { state.search = e.target.value; renderGrid(); });
-  $("#refreshSys").onclick = async () => { await loadSystem(); renderGrid(); };
+  $("#refreshSys").onclick = async () => { await loadSystem(true); renderGrid(); };
   $("#grid").addEventListener("click", (e) => {
     const btn = e.target.closest("button[data-act]");
     if (btn) onAction(btn.dataset.act, btn.dataset.id);

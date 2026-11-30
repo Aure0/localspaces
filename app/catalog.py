@@ -1,3 +1,4 @@
+import copy
 import json
 import os
 import re
@@ -48,10 +49,20 @@ def validate(project: dict) -> list[str]:
     return errors
 
 
-def load_catalog() -> list[dict]:
-    projects = []
+_CACHE: dict = {"sig": None, "data": []}
+
+
+def _catalog_signature() -> tuple:
     if not CATALOG_DIR.exists():
-        return projects
+        return ()
+    return tuple((f.name, f.stat().st_mtime) for f in sorted(CATALOG_DIR.glob("*.json")))
+
+
+def load_catalog() -> list[dict]:
+    sig = _catalog_signature()
+    if _CACHE["sig"] == sig:
+        return _CACHE["data"]
+    projects = []
     for f in sorted(CATALOG_DIR.glob("*.json")):
         data = json.loads(f.read_text(encoding="utf-8"))
         errors = validate(data)
@@ -62,6 +73,8 @@ def load_catalog() -> list[dict]:
     ids = [p["id"] for p in projects]
     if len(ids) != len(set(ids)):
         raise ValueError(f"ids en double dans le catalogue: {ids}")
+    _CACHE["sig"] = sig
+    _CACHE["data"] = projects
     return projects
 
 
@@ -69,7 +82,7 @@ def load_project(project_id: str) -> dict | None:
     for p in load_catalog():
         if p["id"] == project_id:
             vars_ = variables(project_id)
-            resolved = dict(p)
+            resolved = copy.deepcopy(p)
             resolved["install"] = template.resolve_deep(p["install"], vars_)
             resolved["run"] = template.resolve_deep(p["run"], vars_)
             resolved["post_install"] = template.resolve_deep(p.get("post_install", []), vars_)
