@@ -33,7 +33,7 @@ def _pids_on_port(port: int) -> list[str]:
     if os.name == "nt":
         proc = subprocess.run(["netstat", "-ano"], capture_output=True, text=True, timeout=15)
         for line in proc.stdout.splitlines():
-            if f":{port} " in line and "LISTENING" in line.upper():
+            if (f":{port} " in line or f":{port}]" in line) and "LISTENING" in line.upper():
                 parts = line.split()
                 if parts and parts[-1].isdigit():
                     pids.append(parts[-1])

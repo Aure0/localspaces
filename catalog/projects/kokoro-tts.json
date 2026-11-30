@@ -19,6 +19,14 @@
         "path": "{venv}"
       },
       {
+        "id": "espeak-win",
+        "type": "winget",
+        "platform": "windows",
+        "package_id": "eSpeak-NG.eSpeak-NG",
+        "label": "Installation d'espeak-ng (phonémisation)",
+        "optional": true
+      },
+      {
         "id": "deps",
         "type": "pip_install",
         "label": "Installation de Kokoro et dépendances",

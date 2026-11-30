@@ -26,6 +26,14 @@
         "path": "{venv}"
       },
       {
+        "id": "ffmpeg-win",
+        "type": "winget",
+        "platform": "windows",
+        "package_id": "Gyan.FFmpeg",
+        "label": "Installation de ffmpeg (conversion audio)",
+        "optional": true
+      },
+      {
         "id": "torch",
         "type": "pip_install",
         "label": "Installation de PyTorch (variante CUDA puis CPU en repli)",

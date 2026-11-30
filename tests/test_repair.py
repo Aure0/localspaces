@@ -25,3 +25,13 @@ def test_network_retry():
 
 def test_no_match():
     assert repair.find_rules("tout s'est bien passé") == []
+
+
+def test_ffmpeg_missing():
+    rules = repair.find_rules("'ffmpeg' is not recognized as an internal or external command")
+    assert any(r["action"] == "install_tool" and r.get("tool") == "ffmpeg" for r in rules)
+
+
+def test_espeak_missing():
+    rules = repair.find_rules("Can't find espeak executable")
+    assert any(r["action"] == "install_tool" and r.get("tool") == "espeak" for r in rules)

@@ -3,6 +3,25 @@
 Toutes les évolutions notables de LocalSpaces sont consignées ici.
 La documentation (`docs/`) est maintenue à jour en même temps que le code.
 
+## [0.1.1] — en cours
+
+### Corrigé
+- **Bug bloquant (toutes plateformes)** : `python_for_venv` utilisait `str / str`
+  (`unsupported operand type(s) for /`) → toute étape `pip_install` avec venv échouait.
+  Chemin du Python de venv désormais résolu via `Path.joinpath` (`Scripts/python.exe` sur Windows,
+  `bin/python` sinon), avec paramètre `platform_name` pour les tests.
+- L'installateur attrape désormais **toute** exception d'une étape (pas seulement `StepError`) :
+  une erreur interne ne fait plus planter le job silencieusement, elle est journalisée, passée au
+  moteur de réparation, puis le job échoue proprement si l'étape n'est pas optionnelle.
+- Parsing `netstat` : les ports en IPv6 (`[::]:8188`) sont aussi détectés lors de la libération de port.
+
+### Ajouté
+- Règles de réparation `ffmpeg-manquant` et `espeak-manquant` (winget `Gyan.FFmpeg` / `eSpeak-NG.eSpeak-NG`).
+- Étapes winget **optionnelles** sur Windows dans les fiches : ffmpeg (faster-whisper, XTTS v2, RVC),
+  espeak-ng (Kokoro TTS, XTTS v2).
+- Tests de régression : `python_for_venv` posix/Windows, installation venv puis commande exécutée
+  **dans** le venv, gestion d'erreur interne, nouvelles règles de réparation (47 tests au total).
+
 ## [0.1.0] — 2026-11-30
 
 ### Ajouté

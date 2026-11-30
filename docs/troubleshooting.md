@@ -11,6 +11,21 @@ complété par le fichier `~/.localspaces/logs/app.log`.
   le projet n'est pas installé — l'API renvoie `409`). Sur Windows, relancez votre terminal
   après une installation winget (PATH non rafraîchi).
 
+### `Erreur interne: ...` / `unsupported operand type(s) for /: 'str' and 'str'`
+- **Cause** : bug interne d'une étape (ex. résolution du chemin Python du venv — corrigé en 0.1.1).
+- **Comportement** : l'erreur est journalisée dans le terminal, le moteur de réparation tente une
+  stratégie, puis le job échoue proprement (ou l'étape est sautée si `optional`).
+- **Solution** : mettez à jour LocalSpaces (`git pull`), **Réinstaller** le projet. Si le message
+  persiste, copiez la ligne d'erreur du terminal dans une issue.
+
+### Dépendances natives manquantes sur Windows (ffmpeg, espeak-ng)
+- ffmpeg (décodage/conversion audio) et espeak-ng (phonémisation TTS) sont installés
+  **automatiquement et optionnellement** via winget dans les fiches concernées
+  (faster-whisper, Kokoro, XTTS v2, RVC). En cas d'échec, les règles `ffmpeg-manquant` /
+  `espeak-manquant` tentent `winget install Gyan.FFmpeg` / `eSpeak-NG.eSpeak-NG`.
+- **Manuel** : `winget install Gyan.FFmpeg` / `winget install eSpeak-NG.eSpeak-NG`, puis relancez
+  votre terminal (PATH) et réinstallez le projet.
+
 ### L'installation échoue sur `git clone`
 - **Cause** : git absent ou dépôt injoignable.
 - **Auto** : règle `git-manquant` → `winget install Git.Git` sur Windows.

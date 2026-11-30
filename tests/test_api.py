@@ -1,10 +1,12 @@
 import asyncio
 import socket
 import sys
+from pathlib import Path
 
 import pytest
 from fastapi.testclient import TestClient
 
+from app import steps as steps_mod
 from app import storage
 from app.installer import JobManager
 from app.main import app, bus
@@ -183,3 +185,47 @@ def test_runner_bad_command_raises_clean_error():
 
     asyncio.run(go())
     assert "badcmd" not in runner.procs
+
+
+def test_install_venv_then_command_uses_venv_python(tmp_path):
+    venv_path = str(tmp_path / "venv")
+    jm = JobManager(bus, {})
+    project = {
+        "id": "vtest",
+        "name": "VTest",
+        "_venv": venv_path,
+        "install": {"steps": [{"type": "venv", "path": venv_path}]},
+        "run": {"cmd": ["echo", "x"]},
+    }
+    job = asyncio.run(jm.run_install(project, job := jm.create_job("vtest")))
+    assert job["status"] == "success", job["error"]
+    py = steps_mod.python_for_venv(venv_path)
+    rel = ("Scripts", "python.exe") if sys.platform == "win32" else ("bin", "python")
+    assert py == str(Path(venv_path).joinpath(*rel))
+    project["install"]["steps"].append({
+        "type": "command",
+        "cmd": [py, "-c", "import sys; print('VENVOK', sys.prefix)"],
+        "timeout": 60,
+    })
+    job2 = asyncio.run(jm.run_install(project, jm.create_job("vtest")))
+    assert job2["status"] == "success", job2["error"]
+    hist = bus.history("install:vtest", 200)
+    assert any("VENVOK" in r["message"] and venv_path in r["message"] for r in hist)
+
+
+def test_internal_error_in_step_fails_job_cleanly(monkeypatch):
+    async def boom(*args, **kwargs):
+        raise ValueError("bug interne simulé")
+
+    monkeypatch.setattr(steps_mod, "run_step", boom)
+    jm = JobManager(bus, {})
+    project = {
+        "id": "errtest",
+        "name": "ErrTest",
+        "_venv": None,
+        "install": {"steps": [{"type": "command", "cmd": ["x"]}]},
+        "run": {"cmd": ["x"]},
+    }
+    job = asyncio.run(jm.run_install(project, jm.create_job("errtest")))
+    assert job["status"] == "failed"
+    assert "bug interne simulé" in (job["error"] or "")
