@@ -78,6 +78,64 @@ def load_catalog() -> list[dict]:
     return projects
 
 
+KNOWN_STEP_TYPES = {"venv", "git_clone", "pip_install", "command", "powershell", "winget", "brew", "download", "hf_download", "script"}
+KNOWN_PLATFORMS = {"windows", "linux", "darwin", "any"}
+KNOWN_VARS = {"home", "app_dir", "project_dir", "src", "venv", "venv_python"}
+PY_STEP_TYPES = {"venv", "pip_install", "script"}
+
+
+def audit_projects(projects: list[dict]) -> list[str]:
+    from app import pyver
+
+    issues: list[str] = []
+    ports: dict[int, str] = {}
+    for p in projects:
+        pid = p.get("id", "?")
+        steps = list(p.get("install", {}).get("steps", [])) + list(p.get("post_install", []))
+        for st in steps:
+            t = st.get("type")
+            if t not in KNOWN_STEP_TYPES:
+                issues.append(f"{pid}: type d'étape inconnu {t!r}")
+            plat = st.get("platform")
+            if plat is not None and plat not in KNOWN_PLATFORMS:
+                issues.append(f"{pid}: plateforme inconnue {plat!r}")
+            for var in re.findall(r"\{(\w+)\}", json.dumps(st)):
+                if var not in KNOWN_VARS:
+                    issues.append(f"{pid}: variable inconnue {{{var}}}")
+        run = p.get("run", {})
+        port = run.get("port")
+        if port:
+            if port in ports:
+                issues.append(f"port {port} partagé par {ports[port]!r} et {pid!r}")
+            ports[port] = pid
+            if str(port) not in str(run.get("url", "")):
+                issues.append(f"{pid}: run.port={port} mais run.url={run.get('url')!r} ne contient pas ce port")
+            hc = run.get("healthcheck") or {}
+            if hc.get("url") and str(port) not in hc["url"]:
+                issues.append(f"{pid}: healthcheck.url={hc.get('url')!r} ne vise pas le port {port}")
+        if any(st.get("type") in PY_STEP_TYPES for st in steps):
+            pr = p.get("python_requires")
+            if not pr:
+                issues.append(f"{pid}: étapes Python présentes mais 'python_requires' manquant")
+            else:
+                try:
+                    pyver.parse_requires(pr)
+                except Exception as exc:
+                    issues.append(f"{pid}: python_requires invalide {pr!r}: {exc}")
+        for field in ("min_ram_gb", "min_disk_gb"):
+            if field in p and (not isinstance(p[field], (int, float)) or p[field] <= 0):
+                issues.append(f"{pid}: {field} doit être un nombre positif")
+    return issues
+
+
+def audit_catalog() -> list[str]:
+    try:
+        projects = load_catalog()
+    except Exception as exc:
+        return [f"catalogue illisible: {exc}"]
+    return audit_projects(projects)
+
+
 def load_project(project_id: str) -> dict | None:
     for p in load_catalog():
         if p["id"] == project_id:

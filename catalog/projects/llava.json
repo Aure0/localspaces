@@ -8,6 +8,7 @@
   "docs": "https://ollama.com/library/llava",
   "tags": ["vlm", "image+texte", "ollama"],
   "depends_on": ["ollama"],
+  "python_requires": ">=3.10",
   "min_ram_gb": 8,
   "min_disk_gb": 10,
   "gpu_recommended": true,

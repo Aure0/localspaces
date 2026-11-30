@@ -19,7 +19,10 @@ Toutes les réponses sont en JSON sauf la page `/` et le flux SSE.
 | DELETE | `/api/projects/{id}` | Arrête + supprime `~/.localspaces/projects/{id}` + état | — |
 | GET | `/api/projects/{id}/logs` | Historique des logs du projet (fusion `install:` + `project:`) | `limit` (défaut 500), `source` |
 | GET | `/api/jobs/{job_id}` | État d'un job d'installation (étapes : pending/running/success/error/skipped) | — |
-| GET | `/api/logs/stream` | **Flux SSE** des logs en direct | `source` (`all`, `app`, `project:{id}`, `install:{id}`), `tail` (historique renvoyé d'abord, défaut 200) |
+| GET | `/api/logs/stream` | **Flux SSE** des logs en direct (filtré par `log_min_level`) | `source` (`all`, `app`, `project:{id}`, `install:{id}`, `update:{id}`), `tail` (historique renvoyé d'abord, défaut 200) |
+| GET | `/api/settings` | Schéma des options (catégories) + valeurs actuelles | — |
+| PUT | `/api/settings` | Met à jour des options (validation serveur, `400` si invalide) | corps JSON partiel, ex: `{"theme": "light"}` |
+| POST | `/api/admin/reset` | Action irréversible : `{"scope": "projects" | "logs" | "settings"}` | — |
 
 ## Flux SSE `GET /api/logs/stream`
 

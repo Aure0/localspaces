@@ -3,6 +3,27 @@
 Toutes les évolutions notables de LocalSpaces sont consignées ici.
 La documentation (`docs/`) est maintenue à jour en même temps que le code.
 
+## [0.1.2] — en cours
+
+### Ajouté
+- **Page Options complète et catégorisée** (`/options.html`, 7 catégories / 25 options) :
+  Général, Apparence (thème sombre/clair/auto, densité, terminal), Installation (timeout, retries,
+  outils auto, CPU forcé, clone complet, proxys, miroir HF), Lancement (auto-start, ouvrir au lancement,
+  fermeture propre, healthcheck), Logs (niveau min, horodatages, rétention, fichier), Système, Avancé
+  (écoute non locale, dangereuse et désactivée par défaut) + zone dangereuse (tout désinstaller / vider
+  les logs / réinitialiser les réglages). API `GET/PUT /api/settings`, `POST /api/admin/reset`.
+- **Compatibilité Python systémique** : champ `python_requires` sur chaque fiche (ex: Kokoro/XTTS
+  `>=3.10,<3.13`, RVC `<3.12`) ; pré-check avant install avec sélection automatique d'un interpréteur
+  compatible (`app/pyver.py`, `py -0p` Windows / `python3.x` POSIX, winget `Python.Python.3.x` en dernier
+  recours) ; règle de réparation `python_compatible` (venv recréé + retry) pour les erreurs pip
+  « Requires-Python / No matching distribution found ».
+- **Audit complet du catalogue** : `python run.py --audit` et `app/catalog.py::audit_catalog()`
+  (types d'étapes, plateformes, variables, ports uniques/cohérents, `python_requires`, seuils RAM/disque).
+
+### Corrigé
+- Cas remonté : `kokoro>=0.9.4` + Python 3.13 → `No matching distribution found` : désormais détecté
+  en amont (ou réparé) via un interpréteur compatible.
+
 ## [0.1.1] — en cours
 
 ### Corrigé

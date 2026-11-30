@@ -36,6 +36,22 @@ function fmtBytesGb(gb) {
   return gb == null ? "?" : gb >= 1 ? `${gb} Go` : `${Math.round(gb * 1024)} Mo`;
 }
 
+async function applySettings() {
+  try {
+    const data = await api("/api/settings");
+    const v = data.values;
+    const theme = v.theme || "dark";
+    const effective = theme === "auto" ? (window.matchMedia("(prefers-color-scheme: light)").matches ? "light" : "dark") : theme;
+    document.documentElement.dataset.theme = effective;
+    document.body.classList.toggle("compact", v.density === "compact");
+    document.documentElement.style.setProperty("--term-h", (v.terminal_height || 260) + "px");
+    document.body.classList.toggle("no-ts", v.log_timestamps === false);
+    const auto = $("#autoScroll");
+    if (auto) auto.checked = v.autoscroll_logs !== false;
+    state.autoScroll = v.autoscroll_logs !== false;
+  } catch (e) {}
+}
+
 async function loadSystem(refresh = false) {
   try {
     state.system = await api("/api/system" + (refresh ? "?refresh=true" : ""));
@@ -319,6 +335,7 @@ document.addEventListener("DOMContentLoaded", async () => {
     if (btn) onAction(btn.dataset.act, btn.dataset.id);
   });
   initTerminal();
+  await applySettings();
   await loadSystem();
   await loadCatalog();
   checkUpdates();

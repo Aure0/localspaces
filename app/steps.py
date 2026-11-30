@@ -8,6 +8,8 @@ import urllib.request
 from collections import deque
 from pathlib import Path
 
+from app import settings as settings_mod
+
 
 class StepError(Exception):
     def __init__(self, message: str, output: str = ""):
@@ -32,9 +34,16 @@ def python_for_venv(venv: str | None, platform_name: str | None = None) -> str:
     return sys.executable
 
 
-async def stream_cmd(cmd, cwd=None, env=None, timeout: int = 1800, shell: bool = False, log=None):
+async def stream_cmd(cmd, cwd=None, env=None, timeout: int | None = None, shell: bool = False, log=None):
+    s = settings_mod.get_settings()
+    if timeout is None:
+        timeout = int(s.get("default_step_timeout", 1800))
     merged = dict(os.environ)
     merged.update(env or {})
+    if s.get("http_proxy"):
+        merged["HTTP_PROXY"] = merged["http_proxy"] = s["http_proxy"]
+    if s.get("https_proxy"):
+        merged["HTTPS_PROXY"] = merged["https_proxy"] = s["https_proxy"]
     if shell:
         shown = cmd if isinstance(cmd, str) else " ".join(map(str, cmd))
         proc = await asyncio.create_subprocess_shell(
@@ -124,9 +133,10 @@ async def run_step(step: dict, project: dict, system: dict, src: str, bus) -> No
 
     if t == "venv":
         path = Path(step["path"])
+        base = shlex.split(step["python"]) if step.get("python") else [sys.executable]
         if not (path / "pyvenv.cfg").exists():
-            log(f"Création de l'environnement virtuel: {path}")
-            await stream_cmd([sys.executable, "-m", "venv", str(path)], timeout=600, log=log)
+            log(f"Création de l'environnement virtuel: {path} (Python: {' '.join(base)})")
+            await stream_cmd([*base, "-m", "venv", str(path)], timeout=600, log=log)
     elif t == "git_clone":
         dest = Path(step["dest"])
         url = step["url"]
@@ -135,8 +145,10 @@ async def run_step(step: dict, project: dict, system: dict, src: str, bus) -> No
             await stream_cmd(["git", "-C", str(dest), "pull", "--ff-only"], timeout=1200, log=log)
         else:
             dest.parent.mkdir(parents=True, exist_ok=True)
-            log(f"Clonage de {url}")
-            await stream_cmd(["git", "clone", "--depth", "1", url, str(dest)], timeout=7200, log=log)
+            full = bool(settings_mod.get_settings().get("full_git_clone"))
+            cmd = ["git", "clone"] + ([] if full else ["--depth", "1"]) + [url, str(dest)]
+            log(f"Clonage de {url}{' (complet)' if full else ''}")
+            await stream_cmd(cmd, timeout=7200, log=log)
     elif t == "pip_install":
         python = python_for_venv(step.get("venv"))
         cmd = [python, "-m", "pip", "install", "--disable-pip-version-check"]
@@ -150,15 +162,15 @@ async def run_step(step: dict, project: dict, system: dict, src: str, bus) -> No
             cmd += ["-r", step["requirements"]]
         cmd += list(step.get("packages", []))
         log(f"pip install: {' '.join(step.get('packages', [])) or step.get('requirements', '')}".strip())
-        await stream_cmd(cmd, cwd=step.get("cwd"), timeout=int(step.get("timeout", 7200)), log=log)
+        await stream_cmd(cmd, cwd=step.get("cwd"), timeout=step.get("timeout"), log=log)
     elif t == "command":
         cmd = step["cmd"]
         shell = bool(step.get("shell", False))
-        await stream_cmd(cmd, cwd=step.get("cwd"), env=step.get("env"), timeout=int(step.get("timeout", 1800)), shell=shell, log=log)
+        await stream_cmd(cmd, cwd=step.get("cwd"), env=step.get("env"), timeout=step.get("timeout"), shell=shell, log=log)
     elif t == "powershell":
         await stream_cmd(
             ["powershell", "-NoProfile", "-ExecutionPolicy", "Bypass", "-Command", step["script"]],
-            cwd=step.get("cwd"), timeout=int(step.get("timeout", 1800)), log=log,
+            cwd=step.get("cwd"), timeout=step.get("timeout"), log=log,
         )
     elif t == "winget":
         package_id = step.get("package_id") or step.get("id_pkg")
@@ -182,10 +194,14 @@ async def run_step(step: dict, project: dict, system: dict, src: str, bus) -> No
             cmd += ["--include", *step["include"]]
         if step.get("exclude"):
             cmd += ["--exclude", *step["exclude"]]
+        env = {}
+        hf = settings_mod.get_settings().get("hf_endpoint")
+        if hf:
+            env["HF_ENDPOINT"] = hf
         log(f"Téléchargement du modèle {step['repo_id']}")
-        await stream_cmd(cmd, timeout=int(step.get("timeout", 14400)), log=log)
+        await stream_cmd(cmd, env=env or None, timeout=step.get("timeout"), log=log)
     elif t == "script":
         python = python_for_venv(step.get("venv") or project.get("_venv"))
-        await stream_cmd([python, step["path"], *step.get("args", [])], cwd=step.get("cwd"), timeout=int(step.get("timeout", 3600)), log=log)
+        await stream_cmd([python, step["path"], *step.get("args", [])], cwd=step.get("cwd"), timeout=step.get("timeout"), log=log)
     else:
         raise StepError(f"Type d'étape inconnu: {t}", "")

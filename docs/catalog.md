@@ -15,6 +15,7 @@ si un fichier change (cache basé sur les dates de modification).
 | `upstream` | non | URL du dépôt officiel (lien « ↗ source ») |
 | `docs` | non | URL de documentation |
 | `tags` | non | Mots-clés (recherche) |
+| `python_requires` | recommandé si étapes Python | Spec type `>=3.10,<3.13` (PEP 440 simplifié). Pré-check avant install : si l'interpréteur courant ne convient pas, un interpréteur compatible est recherché (`py -0p` Windows, `python3.x` POSIX) et le venv créé avec ; sur Windows, `winget install Python.Python.3.x` est tenté en dernier recours. Ex: Kokoro TTS → `>=3.10,<3.13` car `kokoro>=0.9.4` ne supporte pas Python 3.13. |
 | `min_ram_gb` / `min_disk_gb` | non | Affiche ⚠ si la machine détectée est sous le seuil |
 | `gpu_recommended` | non | ⚠ si aucun GPU (NVIDIA/ROCm/Metal) détecté |
 | `depends_on` | non | liste d'`id` de projets requis (ex: LLaVA → `["ollama"]`) |

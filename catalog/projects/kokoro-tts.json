@@ -7,6 +7,7 @@
   "upstream": "https://github.com/hexgrad/kokoro",
   "docs": "https://github.com/hexgrad/kokoro#readme",
   "tags": ["tts", "synthese-vocale", "léger", "multilingue"],
+  "python_requires": ">=3.10,<3.13",
   "min_ram_gb": 4,
   "min_disk_gb": 2,
   "gpu_recommended": false,

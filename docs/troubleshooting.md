@@ -32,6 +32,18 @@ complété par le fichier `~/.localspaces/logs/app.log`.
 - **Manuel** : installez git (`sudo apt install git`, `brew install git`, installeur officiel),
   puis **Réinstaller**. Vérifiez votre proxy (`HTTP_PROXY`/`HTTPS_PROXY`) en cas d'erreur réseau.
 
+### `No matching distribution found` / `Requires-Python ... <3.13` (ex: kokoro sur Python 3.13)
+- **Cause** : le paquet requiert une version de Python incompatible avec celle du venv
+  (ex: `kokoro>=0.9.4` exige `>=3.10,<3.13`).
+- **Auto** : la fiche déclare `python_requires` → pré-check avant install ; si l'interpréteur courant est
+  incompatible, LocalSpaces **cherche un autre interpréteur** (`py -0p` / `python3.x`) et crée le venv avec ;
+  sur Windows, à défaut, `winget install Python.Python.3.12` (ou la version cible) est lancé automatiquement.
+  En pleine installation, la règle de réparation `python_compatible` recrée le venv avec un interpréteur
+  compatible puis retente l'étape pip.
+- **Manuel** : `winget install Python.Python.3.12`, ou choisissez une version de paquet compatible
+  (éditez `packages` dans la fiche).
+- **Vérifier tout le catalogue d'un coup** : `python run.py --audit` (0 problème = OK, code de sortie 0).
+
 ### Erreurs réseau pip (`Could not fetch URL`, `Connection timed out`, `SSLError`)
 - **Auto** : 3 nouvelles tentatives (règle `pip-reseau`).
 - **Manuel** : définissez `HTTPS_PROXY`, testez `pip install --index-url https://pypi.org/simple <pkg>`,

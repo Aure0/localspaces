@@ -7,6 +7,7 @@
   "upstream": "https://github.com/RVC-Project/Retrieval-based-Voice-Conversion-WebUI",
   "docs": "https://github.com/RVC-Project/Retrieval-based-Voice-Conversion-WebUI#readme",
   "tags": ["voice-conversion", "audio", "webui"],
+  "python_requires": ">=3.10,<3.12",
   "min_ram_gb": 8,
   "min_disk_gb": 10,
   "gpu_recommended": true,

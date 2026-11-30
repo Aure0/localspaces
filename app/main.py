@@ -3,6 +3,8 @@ import json
 import logging
 import shutil
 import subprocess
+import webbrowser
+from collections import deque
 from contextlib import asynccontextmanager
 from pathlib import Path
 
@@ -11,12 +13,15 @@ from fastapi.responses import StreamingResponse
 from fastapi.staticfiles import StaticFiles
 
 from app import catalog as catalog_mod
+from app import settings as settings_mod
 from app import storage
 from app import system as system_mod
 from app.config import APP_NAME, VERSION, home_dir, projects_dir
 from app.installer import JobManager
 from app.logs import BusLogHandler, LogBus
 from app.runner import Runner
+
+LOG_LEVELS = {"debug": 0, "info": 1, "success": 1, "warn": 2, "warning": 2, "error": 3}
 
 BASE_DIR = Path(__file__).resolve().parent.parent
 STATIC_DIR = BASE_DIR / "static"
@@ -29,24 +34,28 @@ runner = Runner(bus)
 async def lifespan(app: FastAPI):
     home = home_dir()
     (home / "logs").mkdir(parents=True, exist_ok=True)
-    logging.basicConfig(
-        level=logging.INFO,
-        format="%(asctime)s %(levelname)s %(message)s",
-        handlers=[
-            logging.FileHandler(home / "logs" / "app.log", encoding="utf-8"),
-            logging.StreamHandler(),
-            BusLogHandler(bus, "app"),
-        ],
-    )
+    conf = settings_mod.get_settings()
+    handlers = [logging.StreamHandler(), BusLogHandler(bus, "app")]
+    if conf.get("log_to_file", True):
+        handlers.insert(0, logging.FileHandler(home / "logs" / "app.log", encoding="utf-8"))
+    logging.basicConfig(level=logging.INFO, format="%(asctime)s %(levelname)s %(message)s", handlers=handlers)
     app.state.bus = bus
     app.state.runner = runner
     app.state.jobs = JobManager(bus, system_mod.detect_cached())
     app.state.catalog = catalog_mod.load_catalog()
     bus.set_loop(asyncio.get_running_loop())
+    bus.maxlen = int(conf.get("log_history_lines", 2000))
+    bus.buffers = {k: deque(v, maxlen=bus.maxlen) for k, v in bus.buffers.items()}
     bus.publish("app", "info", f"{APP_NAME} v{VERSION} démarré — données: {home} — {len(app.state.catalog)} projets dans le catalogue.")
+    for pid in conf.get("auto_start_projects", []):
+        if storage.is_installed(pid):
+            try:
+                await runner.start(catalog_mod.load_project(pid))
+            except Exception as exc:
+                bus.publish("app", "error", f"Auto-démarrage de '{pid}' impossible: {exc}")
     yield
-    for pid in list(runner.procs):
-        await runner.stop(pid)
+    if settings_mod.get_settings().get("close_projects_on_exit", True):
+        await runner.stop_all()
     bus.publish("app", "info", f"{APP_NAME} arrêté.")
 
 
@@ -83,9 +92,53 @@ def health():
 
 @app.get("/api/system")
 def get_system(refresh: bool = False):
+    max_age = int(settings_mod.get_settings().get("system_refresh_seconds", 60))
     if refresh:
         return system_mod.detect()
-    return system_mod.detect_cached()
+    return system_mod.detect_cached(max_age=max_age)
+
+
+@app.get("/api/settings")
+def get_settings():
+    return {"schema": settings_mod.SCHEMA, "values": settings_mod.get_settings()}
+
+
+@app.put("/api/settings")
+async def put_settings(patch: dict):
+    try:
+        values = settings_mod.update_settings(patch)
+    except KeyError as exc:
+        raise HTTPException(400, str(exc))
+    except ValueError as exc:
+        raise HTTPException(400, str(exc))
+    bus.publish("app", "info", "Réglages mis à jour.")
+    return {"values": values}
+
+
+@app.post("/api/admin/reset")
+async def admin_reset(body: dict):
+    scope = body.get("scope")
+    if scope == "settings":
+        settings_mod.reset_settings()
+        bus.publish("app", "info", "Réglages réinitialisés.")
+        return {"reset": "settings"}
+    if scope == "logs":
+        bus.buffers.clear()
+        log_file = home_dir() / "logs" / "app.log"
+        if log_file.exists():
+            log_file.write_text("", encoding="utf-8")
+        bus.publish("app", "info", "Logs vidés.")
+        return {"reset": "logs"}
+    if scope == "projects":
+        for p in app.state.catalog:
+            await runner.stop(p["id"])
+            shutil.rmtree(projects_dir() / p["id"], ignore_errors=True)
+        state = storage.load_state()
+        state["installed"] = {}
+        storage.save_state(state)
+        bus.publish("app", "warn", "Tous les projets ont été désinstallés.")
+        return {"reset": "projects"}
+    raise HTTPException(400, f"scope inconnu: {scope!r} (attendu: projects|logs|settings)")
 
 
 @app.get("/api/catalog")
@@ -144,6 +197,11 @@ async def start_project(project_id: str):
         status = await runner.start(resolved)
     except Exception as exc:
         raise HTTPException(500, str(exc))
+    if status.get("running") and status.get("url") and settings_mod.get_settings().get("open_on_start"):
+        try:
+            webbrowser.open(status["url"])
+        except Exception:
+            pass
     return status
 
 
@@ -238,9 +296,15 @@ def get_job(job_id: str):
 
 @app.get("/api/logs/stream")
 async def logs_stream(request: Request, source: str = "all", tail: int = 200):
+    min_level = LOG_LEVELS.get(settings_mod.get_settings().get("log_min_level", "info"), 1)
+
+    def visible(rec):
+        return LOG_LEVELS.get(rec.get("level"), 1) >= min_level
+
     async def gen():
         for rec in bus.history(source, tail):
-            yield f"data: {json.dumps(rec, ensure_ascii=False)}\n\n"
+            if visible(rec):
+                yield f"data: {json.dumps(rec, ensure_ascii=False)}\n\n"
         q = bus.subscribe()
         try:
             while True:
@@ -248,7 +312,8 @@ async def logs_stream(request: Request, source: str = "all", tail: int = 200):
                     break
                 try:
                     rec = await asyncio.wait_for(q.get(), timeout=15)
-                    yield f"data: {json.dumps(rec, ensure_ascii=False)}\n\n"
+                    if visible(rec):
+                        yield f"data: {json.dumps(rec, ensure_ascii=False)}\n\n"
                 except asyncio.TimeoutError:
                     yield ": ping\n\n"
         finally:

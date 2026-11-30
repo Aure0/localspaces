@@ -7,6 +7,7 @@
   "upstream": "https://github.com/facebookresearch/audiocraft",
   "docs": "https://ai.meta.com/blog/audiocraft-musicgen-musiclm/",
   "tags": ["musique", "génération-audio", "meta"],
+  "python_requires": ">=3.10",
   "min_ram_gb": 8,
   "min_disk_gb": 10,
   "gpu_recommended": true,

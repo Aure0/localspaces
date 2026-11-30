@@ -7,6 +7,7 @@
   "upstream": "https://github.com/ultralytics/ultralytics",
   "docs": "https://docs.ultralytics.com/models/yolov11/",
   "tags": ["detection", "segmentation", "vision", "temps-réel"],
+  "python_requires": ">=3.10",
   "min_ram_gb": 4,
   "min_disk_gb": 5,
   "gpu_recommended": true,

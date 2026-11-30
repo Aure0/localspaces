@@ -39,3 +39,9 @@ def test_espeak_missing():
 
 def test_git_pull_non_fast_forward():
     assert "git_reset_hard" in actions("fatal: Not possible to fast-forward, aborting.")
+
+
+def test_python_version_incompatible():
+    text = ("ERROR: Ignored the following versions that require a different python version: "
+            "0.9.4 Requires-Python >=3.10,<3.13\nERROR: No matching distribution found for kokoro>=0.9.4")
+    assert "python_compatible" in actions(text)

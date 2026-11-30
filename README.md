@@ -15,6 +15,8 @@ depuis une interface web locale esthétique, accompagnée d'un **terminal de log
 - Installation automatisée des projets du catalogue, avec **réparation automatique** des erreurs courantes
 - Lancement/arrêt des projets avec healthcheck et **logs en direct** (terminal SSE intégré à l'interface)
 - **Mise à jour propre sans réinstaller** : bouton « ⟳ Mettre à jour » (git pull, `pip -U`, `winget upgrade`, modèles en cache), badge « MAJ dispo », arrêt/redémarrage automatique
+- **Page Options catégorisée** (`/options.html`, 25 options) : apparence (thème clair/sombre), installation (timeout, retries, CPU forcé, proxys, miroir HF), lancement, logs, zone dangereuse
+- **Compatibilité Python gérée automatiquement** (`python_requires` par fiche + sélection d'interpréteur compatible) et **audit de tout le catalogue** : `python run.py --audit`
 
 ## 📚 Documentation
 
@@ -27,6 +29,7 @@ La documentation complète et maintenue à jour se trouve dans [`docs/`](docs/RE
 - [**Troubleshooting** (symptômes → solutions)](docs/troubleshooting.md)
 - [Référence API + flux SSE des logs](docs/api.md)
 - [Sécurité (boucle locale uniquement)](docs/security.md)
+- [Page Options (tous les réglages)](docs/options.md)
 - [Développement et tests](docs/development.md)
 - [CHANGELOG](docs/CHANGELOG.md)
 
@@ -73,7 +76,7 @@ app/
 catalog/projects/       10 fiches JSON
 demos/                  mini-serveurs locaux pour les projets "bibliothèque"
 static/                 interface web vanilla (thème sombre)
-tests/                  60 tests pytest (aucun réseau requis)
+tests/                  80 tests pytest (aucun réseau requis)
 docs/                   documentation complète
 ```
 

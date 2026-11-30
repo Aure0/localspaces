@@ -13,6 +13,7 @@ Consultez [CHANGELOG.md](CHANGELOG.md) pour l'historique des versions.
 | [repair.md](repair.md) | Moteur de réparation automatique : pipeline, règles et actions, comment en ajouter |
 | [troubleshooting.md](troubleshooting.md) | **Guide de dépannage** : symptômes → cause → solution, commandes de diagnostic |
 | [api.md](api.md) | Référence des endpoints HTTP + flux SSE des logs |
+| [options.md](options.md) | Page Options : toutes les options, par catégorie (apparence, installation, lancement, logs, système, avancé) |
 | [security.md](security.md) | Modèle de sécurité : boucle locale uniquement, données, sources des téléchargements |
 | [development.md](development.md) | Lancer les tests, conventions de code, contribuer (nouveau projet, nouvelle règle) |
 | [CHANGELOG.md](CHANGELOG.md) | Historique des versions |

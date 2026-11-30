@@ -1,9 +1,13 @@
 import asyncio
 import shutil
+import sys
 import time
 import uuid
 
-from app import repair, steps, storage
+from app import pyver
+from app import repair
+from app import settings as settings_mod
+from app import steps, storage
 from app.runner import free_port
 from app.updater import derive_update_steps
 
@@ -69,6 +73,8 @@ class JobManager:
                     "status": "pending",
                 })
             try:
+                await self._prepare_python(project, all_steps, src)
+                self._apply_force_cpu(project, all_steps, src)
                 for step, job_step in zip(all_steps, job["steps"]):
                     await self._run_step_with_repair(project, step, job_step, src)
                 job["status"] = "success"
@@ -110,6 +116,7 @@ class JobManager:
                 rules = repair.find_rules(text)
                 for rule in rules:
                     max_attempts = max(max_attempts, 1 + int(rule.get("retry", 0)))
+                max_attempts = min(max_attempts, 1 + int(settings_mod.get_settings().get("repair_max_retries", 3)))
                 applied = False
                 for rule in rules:
                     ok = await self._apply_rule(rule, step, project, src)
@@ -125,6 +132,48 @@ class JobManager:
                     return
                 raise
 
+    async def _prepare_python(self, project: dict, all_steps: list, src: str) -> None:
+        requires = project.get("python_requires")
+        if not requires:
+            return
+        current = tuple(sys.version_info[:3])
+        if pyver.satisfies(current, requires):
+            return
+        cands = pyver.find_compatible(requires, exclude_current=True)
+        if not cands and steps.current_platform() == "windows" and settings_mod.get_settings().get("auto_install_missing_tools"):
+            target = pyver.pick_install_target(requires)
+            if target:
+                self.bus.publish(src, "warn", f"Aucun Python compatible avec '{requires}' ; installation de {target} via winget…")
+                await steps.stream_cmd(
+                    ["winget", "install", "--id", target, "-e", "--accept-package-agreements", "--accept-source-agreements"],
+                    timeout=3600, log=lambda l, lvl="info": self.bus.publish(src, lvl, l),
+                )
+                cands = pyver.find_compatible(requires, exclude_current=True)
+        if not cands:
+            raise steps.StepError(
+                f"Python {requires} requis mais l'interpréteur actuel est {'.'.join(map(str, current))} et aucun "
+                f"autre interpréteur compatible n'a été trouvé. Installez-en un (ex: winget install Python.Python.3.12).",
+                "",
+            )
+        best = cands[0]
+        self.bus.publish(src, "warn", f"Python {'.'.join(map(str, current))} incompatible ({requires}) → utilisation de Python {'.'.join(map(str, best['version']))} ({' '.join(best['argv'])})")
+        for st in all_steps:
+            if st.get("type") == "venv":
+                st["python"] = " ".join(best["argv"])
+                st["label"] = f"{st.get('label') or 'venv'} (Python {'.'.join(map(str, best['version']))})"
+
+    def _apply_force_cpu(self, project: dict, all_steps: list, src: str) -> None:
+        if not settings_mod.get_settings().get("force_cpu"):
+            return
+        for st in all_steps:
+            if st.get("type") == "pip_install" and st.get("variants"):
+                cpu = next((v for v in st["variants"] if "cpu" in str(v.get("name", "")).lower()), None)
+                if cpu:
+                    for k, v in cpu.items():
+                        if k != "name":
+                            st[k] = v
+                    self.bus.publish(src, "warn", f"Variante CPU forcée pour l'étape '{st.get('label')}'.")
+
     async def _apply_rule(self, rule: dict, step: dict, project: dict, src: str) -> bool:
         action = rule["action"]
 
@@ -133,6 +182,27 @@ class JobManager:
 
         if action == "retry":
             return True
+        if action == "python_compatible":
+            requires = project.get("python_requires") or ">=3.10"
+            cands = pyver.find_compatible(requires)
+            venv = step.get("venv") or project.get("_venv")
+            if not cands and steps.current_platform() == "windows" and settings_mod.get_settings().get("auto_install_missing_tools"):
+                target = pyver.pick_install_target(requires)
+                if target:
+                    log(f"Installation de {target} via winget…")
+                    await steps.stream_cmd(
+                        ["winget", "install", "--id", target, "-e", "--accept-package-agreements", "--accept-source-agreements"],
+                        timeout=3600, log=log,
+                    )
+                    cands = pyver.find_compatible(requires)
+            if cands and venv:
+                best = cands[0]
+                shutil.rmtree(venv, ignore_errors=True)
+                await steps.stream_cmd([*best["argv"], "-m", "venv", venv], timeout=600, log=log)
+                log(f"Venv recréé avec Python {'.'.join(map(str, best['version']))} (requis: {requires}).")
+                return True
+            log(f"Aucun interpréteur Python compatible avec '{requires}' trouvé.", "error")
+            return False
         if action == "log_only":
             log("Conseil: utilisez un modèle plus petit ou fermez d'autres applications.", "warn")
             return False
@@ -162,6 +232,9 @@ class JobManager:
             return False
         if action == "install_tool":
             tool = rule.get("tool", "git")
+            if not settings_mod.get_settings().get("auto_install_missing_tools", True):
+                log(f"Installation auto désactivée (options) : installez '{tool}' manuellement.", "warn")
+                return False
             if steps.current_platform() == "windows":
                 winget_id = {
                     "git": "Git.Git",

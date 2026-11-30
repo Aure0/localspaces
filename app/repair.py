@@ -8,6 +8,12 @@ RULES = [
         "tool": "git",
     },
     {
+        "name": "pip-python-incompatible",
+        "pattern": r"requires a different python version|No matching distribution found|Requires-Python",
+        "action": "python_compatible",
+        "retry": 1,
+    },
+    {
         "name": "pip-reseau",
         "pattern": r"Could not fetch URL|Connection (timed out|refused|reset)|Temporary failure in name resolution|SSLError|Read timed out|Name or service not known",
         "action": "retry",

@@ -273,3 +273,25 @@ def test_run_update_uses_derived_steps_with_upgrade(monkeypatch, tmp_path):
     assert any("Mise à jour" in r["message"] for r in hist)
     project_logs = bus.history("project:upd", 200)
     assert any(r["source"] == "update:upd" for r in project_logs)
+
+
+def test_settings_endpoints():
+    with TestClient(app) as client:
+        r = client.get("/api/settings")
+        assert r.status_code == 200
+        data = r.json()
+        assert "schema" in data and "values" in data
+        assert data["values"]["theme"] == "dark"
+        r = client.put("/api/settings", json={"theme": "light", "force_cpu": True})
+        assert r.status_code == 200
+        assert r.json()["values"]["theme"] == "light"
+        assert client.get("/api/settings").json()["values"]["force_cpu"] is True
+        assert client.put("/api/settings", json={"theme": "neon"}).status_code == 400
+        assert client.put("/api/settings", json={"inconnu": 1}).status_code == 400
+
+
+def test_admin_reset_scopes():
+    with TestClient(app) as client:
+        assert client.post("/api/admin/reset", json={"scope": "settings"}).status_code == 200
+        assert client.post("/api/admin/reset", json={"scope": "logs"}).status_code == 200
+        assert client.post("/api/admin/reset", json={"scope": "nimportequoi"}).status_code == 400
