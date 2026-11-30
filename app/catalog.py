@@ -86,6 +86,8 @@ def load_project(project_id: str) -> dict | None:
             resolved["install"] = template.resolve_deep(p["install"], vars_)
             resolved["run"] = template.resolve_deep(p["run"], vars_)
             resolved["post_install"] = template.resolve_deep(p.get("post_install", []), vars_)
+            if "update" in p:
+                resolved["update"] = template.resolve_deep(p["update"], vars_)
             resolved["_venv"] = vars_["venv"]
             return resolved
     return None

@@ -9,6 +9,13 @@ depuis une interface web locale esthétique, accompagnée d'un **terminal de log
 > Référence d'inspiration : la partie *Machine Learning / IA* de **Visions of Chaos**.
 > Aucun service externe requis : tout tourne sur `127.0.0.1`.
 
+## Fonctionnalités
+
+- Détection automatique des spécifications (OS/version, CPU, RAM, GPU/CUDA/ROCm/Metal, disque, Python, outils)
+- Installation automatisée des projets du catalogue, avec **réparation automatique** des erreurs courantes
+- Lancement/arrêt des projets avec healthcheck et **logs en direct** (terminal SSE intégré à l'interface)
+- **Mise à jour propre sans réinstaller** : bouton « ⟳ Mettre à jour » (git pull, `pip -U`, `winget upgrade`, modèles en cache), badge « MAJ dispo », arrêt/redémarrage automatique
+
 ## 📚 Documentation
 
 La documentation complète et maintenue à jour se trouve dans [`docs/`](docs/README.md) :
@@ -66,7 +73,7 @@ app/
 catalog/projects/       10 fiches JSON
 demos/                  mini-serveurs locaux pour les projets "bibliothèque"
 static/                 interface web vanilla (thème sombre)
-tests/                  41 tests pytest (aucun réseau requis)
+tests/                  60 tests pytest (aucun réseau requis)
 docs/                   documentation complète
 ```
 

@@ -55,6 +55,25 @@ Navigateur (127.0.0.1:8787)
    - sinon le job passe à `failed` avec l'erreur.
 3. Succès → `state.json` marqué installé → la carte passe à « installé ».
 
+## Flux de mise à jour d'un projet installé (`POST /api/projects/{id}/update`)
+
+Pas de réinstallation : seules les étapes pertinentes sont rejouées
+(`app/updater.py::derive_update_steps`, ou étapes explicites si la fiche contient un bloc `update`) :
+
+| Étape d'origine | Étape de mise à jour dérivée |
+|---|---|
+| `git_clone` | `git -C <src> pull --ff-only` (optionnel ; en cas de non-ff, réparation `git_reset_hard` → `fetch` + `reset --hard origin/HEAD`) |
+| `pip_install` | même commande avec `-U` (upgrade) |
+| `hf_download` / `download` | rejoué (cache : reprise/vérification, pas de retéléchargement complet) |
+| `winget` | `winget upgrade --id …` (optionnel) |
+| `brew` | `brew upgrade <package>` (optionnel) |
+| `venv`, `command`, `powershell`, `script` | **ignorées** |
+
+Si le projet tournait, il est arrêté avant la mise à jour et **redémarré automatiquement** après succès.
+L'UI affiche un badge « ⟳ MAJ dispo » quand `GET /api/projects/{id}/update/check` détecte un écart
+entre le HEAD local et le HEAD distant. Les logs de mise à jour utilisent la source `update:{id}`
+(fusionnée avec `install:{id}` et `project:{id}` dans le filtre « Journal » du projet).
+
 ## Flux de lancement
 
 1. `POST /api/projects/{id}/start` (refusé en 409 si non installé).

@@ -97,3 +97,17 @@ dans la fiche du projet (`catalog/projects/<id>.json`, champ `run.port`).
 
 Le détail des étapes exécutées (et des réparations appliquées) est dans
 [catalog.md](catalog.md) et [repair.md](repair.md).
+
+## Mettre à jour un projet installé (sans réinstaller)
+
+Sur la carte d'un projet installé, cliquez sur **⟳ Mettre à jour** :
+
+1. Si le projet tourne, il est arrêté proprement.
+2. Seules les étapes utiles sont rejouées : `git pull --ff-only` du dépôt,
+   `pip install -U` des dépendances, `winget upgrade`, modèles (cache Hugging Face réutilisé).
+3. Si le projet tournait, il est **redémarré automatiquement** après une mise à jour réussie.
+
+Un badge **⟳ MAJ dispo** apparaît sur la carte lorsque le dépôt amont a de nouveaux commits
+(vérification via `git ls-remote`, rafraîchie toutes les 60 s). Détails :
+[architecture.md](architecture.md#flux-de-mise-à-jour-dun-projet-installé) et [api.md](api.md).
+

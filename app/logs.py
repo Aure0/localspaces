@@ -55,7 +55,8 @@ class LogBus:
         if limit is not None and limit <= 0:
             return []
         if source.startswith("project:"):
-            keys = [source, "install:" + source.split(":", 1)[1]]
+            pid = source.split(":", 1)[1]
+            keys = [source, f"install:{pid}", f"update:{pid}"]
             out: list[dict] = []
             for k in keys:
                 out.extend(self.buffers.get(k, []))

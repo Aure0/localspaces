@@ -140,6 +140,8 @@ async def run_step(step: dict, project: dict, system: dict, src: str, bus) -> No
     elif t == "pip_install":
         python = python_for_venv(step.get("venv"))
         cmd = [python, "-m", "pip", "install", "--disable-pip-version-check"]
+        if step.get("upgrade"):
+            cmd.append("-U")
         if step.get("index_url"):
             cmd += ["--index-url", step["index_url"]]
         if step.get("extra_index_url"):

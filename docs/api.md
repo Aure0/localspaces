@@ -14,6 +14,8 @@ Toutes les réponses sont en JSON sauf la page `/` et le flux SSE.
 | POST | `/api/projects/{id}/install` | Démarre l'installation (job). Réponse : `{job_id}` ; `{already_installed: true}` si déjà installé ; `{already_running: true}` si un job est en cours | — |
 | POST | `/api/projects/{id}/start` | Lance le projet (processus + healthcheck). `409` si non installé, `500` si port indisponible ou commande introuvable | — |
 | POST | `/api/projects/{id}/stop` | Arrête le projet (arbre de processus) | — |
+| POST | `/api/projects/{id}/update` | **Mise à jour propre** sans réinstaller : arrête le projet s'il tourne, applique les étapes de mise à jour dérivées, le redémarre s'il tournait. `409` si non installé | — |
+| GET | `/api/projects/{id}/update/check` | Compare le HEAD local du clone git avec `git ls-remote` : `{update_available, local, remote}` (`null` si pas de dépôt git) | — |
 | DELETE | `/api/projects/{id}` | Arrête + supprime `~/.localspaces/projects/{id}` + état | — |
 | GET | `/api/projects/{id}/logs` | Historique des logs du projet (fusion `install:` + `project:`) | `limit` (défaut 500), `source` |
 | GET | `/api/jobs/{job_id}` | État d'un job d'installation (étapes : pending/running/success/error/skipped) | — |

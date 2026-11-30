@@ -50,6 +50,12 @@ RULES = [
         "tool": "espeak",
     },
     {
+        "name": "git-pull-non-ff",
+        "pattern": r"Not possible to fast-forward|non-fast-forward|Need to specify how to reconcile divergent branches",
+        "action": "git_reset_hard",
+        "retry": 1,
+    },
+    {
         "name": "memoire-insuffisante",
         "pattern": r"Cannot allocate memory|MemoryError|out of memory|Killed process|CUDA out of memory",
         "action": "log_only",

@@ -20,6 +20,7 @@ si un fichier change (cache basé sur les dates de modification).
 | `depends_on` | non | liste d'`id` de projets requis (ex: LLaVA → `["ollama"]`) |
 | `install.steps` | oui | liste d'étapes (voir ci-dessous) |
 | `post_install` | non | étapes exécutées après `install.steps` (souvent téléchargement de modèles) |
+| `update` | non | bloc optionnel `{"steps": [...]}` pour **surcharger** les étapes de mise à jour ; sinon elles sont dérivées automatiquement (voir [architecture.md](architecture.md#flux-de-mise-à-jour-dun-projet-installé)) |
 | `run` | oui | définition du lancement (voir ci-dessous) |
 
 ## Variables disponibles (résolues partout dans la fiche)

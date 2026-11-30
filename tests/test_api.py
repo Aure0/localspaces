@@ -229,3 +229,47 @@ def test_internal_error_in_step_fails_job_cleanly(monkeypatch):
     job = asyncio.run(jm.run_install(project, jm.create_job("errtest")))
     assert job["status"] == "failed"
     assert "bug interne simulé" in (job["error"] or "")
+
+
+def test_update_requires_install():
+    with TestClient(app) as client:
+        assert client.post("/api/projects/comfyui/update").status_code == 409
+
+
+def test_update_check_without_git_clone():
+    with TestClient(app) as client:
+        r = client.get("/api/projects/ollama/update/check")
+        assert r.status_code == 200
+        assert r.json()["update_available"] is None
+
+
+def test_run_update_uses_derived_steps_with_upgrade(monkeypatch, tmp_path):
+    recorded = []
+
+    async def fake_stream(cmd, **kwargs):
+        recorded.append(list(cmd) if isinstance(cmd, list) else cmd)
+        return []
+
+    monkeypatch.setattr(steps_mod, "stream_cmd", fake_stream)
+    storage.mark_installed("upd")
+    jm = JobManager(bus, {})
+    venv = str(tmp_path / "venv")
+    project = {
+        "id": "upd",
+        "name": "Upd",
+        "_venv": venv,
+        "install": {"steps": [
+            {"type": "venv", "path": venv},
+            {"type": "pip_install", "venv": venv, "packages": ["demo-pkg"]},
+        ]},
+        "run": {"cmd": ["echo", "x"]},
+    }
+    job = asyncio.run(jm.run_update(project, jm.create_job("upd", kind="update")))
+    assert job["status"] == "success", job["error"]
+    pip_cmds = [c for c in recorded if isinstance(c, list) and "pip" in c]
+    assert pip_cmds and "-U" in pip_cmds[0]
+    assert not any(isinstance(c, list) and "venv" in c for c in recorded)
+    hist = bus.history("update:upd", 200)
+    assert any("Mise à jour" in r["message"] for r in hist)
+    project_logs = bus.history("project:upd", 200)
+    assert any(r["source"] == "update:upd" for r in project_logs)

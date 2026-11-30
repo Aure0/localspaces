@@ -19,6 +19,13 @@ def test_history_project_merges_install_and_runtime():
     assert all(r["source"].endswith(":x") for r in hist)
 
 
+def test_history_project_includes_update_source():
+    bus = LogBus()
+    bus.publish("update:x", "info", "maj")
+    bus.publish("project:x", "info", "run")
+    assert {r["message"] for r in bus.history("project:x")} == {"maj", "run"}
+
+
 def test_history_ring_maxlen():
     bus = LogBus(maxlen=5)
     for i in range(10):

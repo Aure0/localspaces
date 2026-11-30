@@ -176,6 +176,7 @@ html, body {
 .badge-status.running { color: var(--accent-2); border-color: rgba(0, 224, 255, 0.5); animation: pulse 1.6s infinite; }
 .badge-status.starting { color: var(--warn); border-color: rgba(255, 180, 84, 0.5); }
 .badge-status.error { color: var(--err); border-color: rgba(255, 92, 108, 0.5); }
+.badge-status.update { color: var(--warn); border-color: rgba(255, 180, 84, 0.55); animation: pulse 1.6s infinite; }
 
 @keyframes pulse { 50% { opacity: 0.55; } }
 

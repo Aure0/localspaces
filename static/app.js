@@ -79,11 +79,14 @@ function renderSidebar() {
 
 function statusBadge(p) {
   const st = p.status || {};
-  if (st.running) return `<span class="badge-status running">● en cours</span>`;
-  if (st.status === "starting") return `<span class="badge-status starting">démarrage…</span>`;
-  if (st.status === "error") return `<span class="badge-status error">erreur</span>`;
-  if (st.installed) return `<span class="badge-status installed">installé</span>`;
-  return `<span class="badge-status">non installé</span>`;
+  const parts = [];
+  if (p.update_available) parts.push(`<span class="badge-status update">⟳ MAJ dispo</span>`);
+  if (st.running) parts.push(`<span class="badge-status running">● en cours</span>`);
+  else if (st.status === "starting") parts.push(`<span class="badge-status starting">démarrage…</span>`);
+  else if (st.status === "error") parts.push(`<span class="badge-status error">erreur</span>`);
+  else if (st.installed) parts.push(`<span class="badge-status installed">installé</span>`);
+  else parts.push(`<span class="badge-status">non installé</span>`);
+  return parts.join(" ");
 }
 
 function requirementWarnings(p) {
@@ -126,6 +129,7 @@ function cardHtml(p) {
       ${st.installed && !st.running ? `<button class="btn go" data-act="start" data-id="${p.id}">▶ Lancer</button>` : ""}
       ${st.running ? `<button class="btn danger" data-act="stop" data-id="${p.id}">■ Arrêter</button>` : ""}
       ${st.running && st.url ? `<button class="btn" data-act="open" data-id="${p.id}">Ouvrir ↗</button>` : ""}
+      ${st.installed ? `<button class="btn" data-act="update" data-id="${p.id}">⟳ Mettre à jour</button>` : ""}
       <button class="btn" data-act="logs" data-id="${p.id}">Journal</button>
       ${st.installed ? `<button class="btn danger" data-act="uninstall" data-id="${p.id}">Désinstaller</button>` : ""}
     </div>
@@ -177,6 +181,10 @@ async function onAction(act, id) {
       const res = await api(`/api/projects/${id}/install`, { method: "POST" });
       if (res.job_id) pollJob(res.job_id, id);
       else { toast(`${p.name} est déjà installé.`, "ok"); state.installing.delete(id); renderGrid(); }
+    } else if (act === "update") {
+      const res = await api(`/api/projects/${id}/update`, { method: "POST" });
+      if (res.job_id) pollJob(res.job_id, id);
+      toast(`Mise à jour de ${p.name} lancée (le projet est arrêté puis redémarré si nécessaire).`);
     } else if (act === "start") {
       await api(`/api/projects/${id}/start`, { method: "POST" });
       toast(`${p.name} démarré.`, "ok");
@@ -213,7 +221,9 @@ async function pollJob(jobId, projectId) {
         clearInterval(timer);
         state.installing.delete(projectId);
         const p = state.projects.find((x) => x.id === projectId);
-        toast(job.status === "success" ? `${p ? p.name : projectId} installé avec succès.` : `Échec de l'installation de ${p ? p.name : projectId} — voir le terminal.`, job.status === "success" ? "ok" : "err");
+        const action = job.kind === "update" ? "mise à jour" : "installation";
+        const okMsg = job.kind === "update" ? "mis à jour avec succès" : "installé avec succès";
+        toast(job.status === "success" ? `${p ? p.name : projectId} ${okMsg}.` : `Échec de la ${action} de ${p ? p.name : projectId} — voir le terminal.`, job.status === "success" ? "ok" : "err");
         await loadCatalog();
       }
     } catch (e) {
@@ -222,6 +232,19 @@ async function pollJob(jobId, projectId) {
       renderGrid();
     }
   }, 1500);
+}
+
+async function checkUpdates() {
+  for (const p of state.projects) {
+    if (!p.status || !p.status.installed) continue;
+    try {
+      const res = await api(`/api/projects/${p.id}/update/check`);
+      p.update_available = res.update_available === true;
+    } catch (e) {
+      p.update_available = false;
+    }
+  }
+  renderGrid();
 }
 
 function renderTermFilter() {
@@ -298,6 +321,8 @@ document.addEventListener("DOMContentLoaded", async () => {
   initTerminal();
   await loadSystem();
   await loadCatalog();
+  checkUpdates();
   connectLogs();
   setInterval(refreshStatuses, 5000);
+  setInterval(checkUpdates, 60000);
 });

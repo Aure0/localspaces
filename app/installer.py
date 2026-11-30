@@ -5,6 +5,7 @@ import uuid
 
 from app import repair, steps, storage
 from app.runner import free_port
+from app.updater import derive_update_steps
 
 
 def _tail(text: str, n: int = 30) -> str:
@@ -35,14 +36,32 @@ class JobManager:
     def get_job(self, job_id: str) -> dict | None:
         return self.jobs.get(job_id)
 
+    def active_job_for(self, project_id: str) -> dict | None:
+        return next(
+            (j for j in self.jobs.values()
+             if j["project_id"] == project_id and j["status"] in ("pending", "running")),
+            None,
+        )
+
     async def run_install(self, project: dict, job: dict) -> dict:
+        all_steps = list(project.get("install", {}).get("steps", [])) + list(project.get("post_install", []))
+        job = await self.run_steps(project, all_steps, job, "install")
+        if job["status"] == "success":
+            storage.mark_installed(project["id"])
+        return job
+
+    async def run_update(self, project: dict, job: dict) -> dict:
+        return await self.run_steps(project, derive_update_steps(project), job, "update")
+
+    async def run_steps(self, project: dict, all_steps: list, job: dict, kind: str) -> dict:
         async with self.lock:
             job["status"] = "running"
             pid = project["id"]
-            src = f"install:{pid}"
-            self.bus.publish(src, "info", f"Installation de {project['name']} démarrée.")
-            self.bus.publish("app", "info", f"Installation de '{project['name']}' démarrée.")
-            all_steps = list(project.get("install", {}).get("steps", [])) + list(project.get("post_install", []))
+            src = f"{kind}:{pid}"
+            verb = "Installation" if kind == "install" else "Mise à jour"
+            done = "installé" if kind == "install" else "mis à jour"
+            self.bus.publish(src, "info", f"{verb} de {project['name']} démarrée.")
+            self.bus.publish("app", "info", f"{verb} de '{project['name']}' démarrée.")
             for i, step in enumerate(all_steps):
                 job["steps"].append({
                     "id": step.get("id", f"step-{i}"),
@@ -52,15 +71,14 @@ class JobManager:
             try:
                 for step, job_step in zip(all_steps, job["steps"]):
                     await self._run_step_with_repair(project, step, job_step, src)
-                storage.mark_installed(pid)
                 job["status"] = "success"
-                self.bus.publish(src, "success", f"{project['name']} installé avec succès.")
-                self.bus.publish("app", "success", f"Projet '{project['name']}' installé.")
+                self.bus.publish(src, "success", f"{project['name']} {done} avec succès.")
+                self.bus.publish("app", "success", f"Projet '{project['name']}' {done}.")
             except Exception as exc:
                 job["status"] = "failed"
                 job["error"] = str(exc)
-                self.bus.publish(src, "error", f"Échec de l'installation de {project['name']}: {exc}")
-                self.bus.publish("app", "error", f"Échec de l'installation de '{project['name']}' (voir le terminal).")
+                self.bus.publish(src, "error", f"Échec ({kind}) de {project['name']}: {exc}")
+                self.bus.publish("app", "error", f"Échec ({kind}) de '{project['name']}' (voir le terminal).")
             job["finished_at"] = time.time()
             return job
 
@@ -162,5 +180,14 @@ class JobManager:
             port = project.get("run", {}).get("port")
             if port:
                 return await free_port(port, log)
+            return False
+        if action == "git_reset_hard":
+            cmd = step.get("cmd")
+            if isinstance(cmd, list) and "-C" in cmd:
+                repo = cmd[cmd.index("-C") + 1]
+                await steps.stream_cmd(["git", "-C", repo, "fetch", "origin"], timeout=3600, log=log)
+                await steps.stream_cmd(["git", "-C", repo, "reset", "--hard", "origin/HEAD"], timeout=600, log=log)
+                log("Dépôt réinitialisé sur origin/HEAD.")
+                return True
             return False
         return False

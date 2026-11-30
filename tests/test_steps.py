@@ -3,7 +3,12 @@ import sys
 
 import pytest
 
-from app.steps import StepError, python_for_venv, stream_cmd
+from app.steps import StepError, python_for_venv, run_step, stream_cmd
+
+
+class _NullBus:
+    def publish(self, *args, **kwargs):
+        pass
 
 
 def test_python_for_venv_posix(tmp_path):
@@ -62,3 +67,22 @@ def test_stream_cmd_timeout_kills_process():
         assert "Délai dépassé" in str(err.value)
 
     asyncio.run(go())
+
+
+def test_pip_install_upgrade_flag_adds_U(monkeypatch):
+    recorded = []
+
+    async def fake_stream(cmd, **kwargs):
+        recorded.append(list(cmd))
+        return []
+
+    monkeypatch.setattr("app.steps.stream_cmd", fake_stream)
+
+    async def go():
+        await run_step(
+            {"type": "pip_install", "packages": ["demo-pkg"], "upgrade": True},
+            {"_venv": None}, {}, "src", _NullBus(),
+        )
+
+    asyncio.run(go())
+    assert recorded and "-U" in recorded[0]

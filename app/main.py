@@ -2,6 +2,7 @@ import asyncio
 import json
 import logging
 import shutil
+import subprocess
 from contextlib import asynccontextmanager
 from pathlib import Path
 
@@ -123,11 +124,7 @@ async def install_project(project_id: str):
         raise HTTPException(404, f"Projet inconnu: {project_id}")
     if storage.is_installed(project_id):
         return {"job_id": None, "already_installed": True}
-    existing = next(
-        (j for j in app.state.jobs.jobs.values()
-         if j["project_id"] == project_id and j["status"] in ("pending", "running")),
-        None,
-    )
+    existing = app.state.jobs.active_job_for(project_id)
     if existing:
         return {"job_id": existing["id"], "already_running": True}
     resolved = catalog_mod.load_project(project_id)
@@ -154,6 +151,61 @@ async def start_project(project_id: str):
 async def stop_project(project_id: str):
     stopped = await runner.stop(project_id)
     return {"stopped": stopped, **runner.status(project_id)}
+
+
+@app.post("/api/projects/{project_id}/update")
+async def update_project(project_id: str):
+    resolved = catalog_mod.load_project(project_id)
+    if not resolved:
+        raise HTTPException(404, f"Projet inconnu: {project_id}")
+    if not storage.is_installed(project_id):
+        raise HTTPException(409, "Installez d'abord le projet.")
+    existing = app.state.jobs.active_job_for(project_id)
+    if existing:
+        return {"job_id": existing["id"], "already_running": True}
+    was_running = runner.status(project_id)["running"]
+    if was_running:
+        await runner.stop(project_id)
+        bus.publish("app", "info", f"{resolved['name']} arrêté pour la mise à jour.")
+    job = app.state.jobs.create_job(project_id, kind="update")
+
+    async def _do_update():
+        await app.state.jobs.run_update(resolved, job)
+        if was_running and job["status"] == "success":
+            try:
+                await runner.start(resolved)
+                bus.publish("app", "info", f"{resolved['name']} redémarré après mise à jour.")
+            except Exception as exc:
+                bus.publish("app", "error", f"Redémarrage après mise à jour impossible: {exc}")
+
+    asyncio.create_task(_do_update())
+    return {"job_id": job["id"], "was_running": was_running}
+
+
+@app.get("/api/projects/{project_id}/update/check")
+async def update_check(project_id: str):
+    resolved = catalog_mod.load_project(project_id)
+    if not resolved:
+        raise HTTPException(404, f"Projet inconnu: {project_id}")
+    clone = next((s for s in resolved["install"]["steps"] if s.get("type") == "git_clone"), None)
+    if not clone:
+        return {"update_available": None, "reason": "pas de dépôt git cloné (projet binaire)"}
+    dest, url = clone["dest"], clone["url"]
+    if not (Path(dest) / ".git").exists():
+        return {"update_available": None, "reason": "sources non clonées (installez d'abord)"}
+
+    def _check():
+        local = subprocess.run(["git", "-C", dest, "rev-parse", "HEAD"], capture_output=True, text=True, timeout=30)
+        remote = subprocess.run(["git", "ls-remote", url, "HEAD"], capture_output=True, text=True, timeout=60)
+        if local.returncode != 0 or remote.returncode != 0:
+            raise RuntimeError("git indisponible ou dépôt injoignable")
+        return local.stdout.strip(), remote.stdout.split()[0]
+
+    try:
+        local, remote = await asyncio.to_thread(_check)
+    except Exception as exc:
+        return {"update_available": None, "reason": str(exc)}
+    return {"update_available": local != remote, "local": local[:12], "remote": remote[:12]}
 
 
 @app.delete("/api/projects/{project_id}")

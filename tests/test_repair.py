@@ -35,3 +35,7 @@ def test_ffmpeg_missing():
 def test_espeak_missing():
     rules = repair.find_rules("Can't find espeak executable")
     assert any(r["action"] == "install_tool" and r.get("tool") == "espeak" for r in rules)
+
+
+def test_git_pull_non_fast_forward():
+    assert "git_reset_hard" in actions("fatal: Not possible to fast-forward, aborting.")

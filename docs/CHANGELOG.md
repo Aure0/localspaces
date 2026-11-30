@@ -16,11 +16,17 @@ La documentation (`docs/`) est maintenue à jour en même temps que le code.
 - Parsing `netstat` : les ports en IPv6 (`[::]:8188`) sont aussi détectés lors de la libération de port.
 
 ### Ajouté
+- **Mise à jour propre des projets installés, sans réinstallation** : bouton « ⟳ Mettre à jour »,
+  étapes dérivées automatiquement (`git pull --ff-only`, `pip install -U`, `winget upgrade`,
+  modèles via cache), arrêt/redémarrage automatique si le projet tournait, badge « ⟳ MAJ dispo »
+  (`GET /api/projects/{id}/update/check`), endpoints `POST /api/projects/{id}/update`, logs `update:{id}`.
+- Règle de réparation `git-pull-non-ff` (action `git_reset_hard` : fetch + reset sur `origin/HEAD`).
 - Règles de réparation `ffmpeg-manquant` et `espeak-manquant` (winget `Gyan.FFmpeg` / `eSpeak-NG.eSpeak-NG`).
 - Étapes winget **optionnelles** sur Windows dans les fiches : ffmpeg (faster-whisper, XTTS v2, RVC),
   espeak-ng (Kokoro TTS, XTTS v2).
 - Tests de régression : `python_for_venv` posix/Windows, installation venv puis commande exécutée
-  **dans** le venv, gestion d'erreur interne, nouvelles règles de réparation (47 tests au total).
+  **dans** le venv, gestion d'erreur interne, dérivation des étapes de mise à jour, flag `pip -U`,
+  nouvelles règles de réparation (60 tests au total).
 
 ## [0.1.0] — 2026-11-30
 
