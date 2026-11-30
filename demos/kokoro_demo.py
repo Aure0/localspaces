@@ -33,6 +33,8 @@ class Handler(_common.DemoHandler):
         pipe = get_pipe(lang_code)
         buf = io.BytesIO()
         for _, _, audio in pipe(text, voice=voice):
+            if hasattr(audio, "cpu"):
+                audio = audio.cpu().numpy()
             sf.write(buf, audio, 24000, format="WAV")
             break
         return {"audio_b64": base64.b64encode(buf.getvalue()).decode("ascii"), "format": "wav", "sample_rate": 24000}

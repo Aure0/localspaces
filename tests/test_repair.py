@@ -50,3 +50,14 @@ def test_python_version_incompatible():
 def test_package_not_found():
     rules = repair.find_rules("ERROR: No matching distribution found for espeak-ng-loader")
     assert any(r["action"] == "drop_unavailable_package" for r in rules)
+
+
+def test_docker_missing():
+    rules = repair.find_rules("'docker' is not recognized as an internal or external command")
+    assert any(r["action"] == "install_tool" and r.get("tool") == "docker" for r in rules)
+    rules = repair.find_rules("Cannot connect to the Docker daemon at unix:///var/run/docker.sock")
+    assert any(r["action"] == "install_tool" and r.get("tool") == "docker" for r in rules)
+
+
+def test_torch_variant_unavailable_falls_back_to_cpu():
+    assert "cpu_variant" in actions("ERROR: No matching distribution found for torch==2.7.1+cu128")

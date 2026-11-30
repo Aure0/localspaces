@@ -29,13 +29,15 @@ class Handler(_common.DemoHandler):
         text = body.get("text")
         if not text:
             raise ValueError("champ 'text' requis")
+        speaker_b64 = body.get("speaker_b64")
+        if not speaker_b64:
+            raise ValueError("champ 'speaker_b64' requis : extrait audio (base64, wav/mp3) de la voix à cloner")
         speaker_wav = None
         out_path = None
-        speaker_b64 = body.get("speaker_b64")
-        if speaker_b64:
-            with tempfile.NamedTemporaryFile(delete=False, suffix=".wav") as fh:
-                fh.write(base64.b64decode(speaker_b64))
-                speaker_wav = fh.name
+        suffix = "." + str(body.get("speaker_format") or "wav").lstrip(".")
+        with tempfile.NamedTemporaryFile(delete=False, suffix=suffix) as fh:
+            fh.write(base64.b64decode(speaker_b64))
+            speaker_wav = fh.name
         try:
             with tempfile.NamedTemporaryFile(delete=False, suffix=".wav") as out:
                 out_path = out.name

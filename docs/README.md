@@ -10,6 +10,7 @@ Consultez [CHANGELOG.md](CHANGELOG.md) pour l'historique des versions.
 | [installation.md](installation.md) | Prérequis par OS, installation de LocalSpaces, premier lancement, variables d'environnement, ports, données locales |
 | [architecture.md](architecture.md) | Composants, flux d'installation / de lancement / de logs, arborescence des dossiers |
 | [catalog.md](catalog.md) | Format des fiches projet JSON, variables, **tous les types d'étapes d'installation**, validation |
+| [verification.md](verification.md) | **Vérification systématique des 10 espaces** contre GitHub / PyPI / Hugging Face / winget (sources citées, par projet) |
 | [repair.md](repair.md) | Moteur de réparation automatique : pipeline, règles et actions, comment en ajouter |
 | [troubleshooting.md](troubleshooting.md) | **Guide de dépannage** : symptômes → cause → solution, commandes de diagnostic |
 | [api.md](api.md) | Référence des endpoints HTTP + flux SSE des logs |

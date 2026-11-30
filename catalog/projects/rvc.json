@@ -3,11 +3,11 @@
   "name": "RVC (Voice Conversion)",
   "category": "Audio & Voix",
   "description": "Conversion de voix en temps réel (Retrieval-based Voice Conversion) : changez la voix de n'importe quel audio.",
-  "icon": "🔄",
+  "icon": "🔁",
   "upstream": "https://github.com/RVC-Project/Retrieval-based-Voice-Conversion-WebUI",
   "docs": "https://github.com/RVC-Project/Retrieval-based-Voice-Conversion-WebUI#readme",
   "tags": ["voice-conversion", "audio", "webui"],
-  "python_requires": ">=3.10,<3.12",
+  "python_requires": ">=3.12,<3.13",
   "min_ram_gb": 8,
   "min_disk_gb": 10,
   "gpu_recommended": true,
@@ -23,7 +23,7 @@
       {
         "id": "venv",
         "type": "venv",
-        "label": "Création de l'environnement virtuel",
+        "label": "Création de l'environnement virtuel (Python 3.12)",
         "path": "{venv}"
       },
       {
@@ -35,39 +35,55 @@
         "optional": true
       },
       {
-        "id": "torch",
-        "type": "pip_install",
-        "label": "Installation de PyTorch (variante CUDA puis CPU en repli)",
-        "venv": "{venv}",
-        "packages": ["torch", "torchaudio", "torchvision"],
-        "variants": [
-          { "name": "cuda", "extra_index_url": "https://download.pytorch.org/whl/cu124" },
-          { "name": "cpu", "extra_index_url": "https://download.pytorch.org/whl/cpu" }
-        ],
-        "timeout": 7200
-      },
-      {
         "id": "deps",
         "type": "pip_install",
-        "label": "Installation des dépendances RVC",
+        "label": "Installation des dépendances RVC (variante CUDA puis CPU)",
         "venv": "{venv}",
-        "requirements": "{src}/requirements.txt",
-        "timeout": 7200
-      },
-      {
-        "id": "faiss",
-        "type": "pip_install",
-        "label": "Installation de faiss (index de voix)",
-        "venv": "{venv}",
-        "packages": ["faiss-cpu"],
-        "optional": true,
-        "timeout": 1800
+        "variants": [
+          { "name": "cuda", "requirements": "{src}/requirments_cu128_py312.txt" },
+          { "name": "cpu", "requirements": "{src}/requirments_cpu_py312.txt" }
+        ],
+        "timeout": 10800
       }
     ]
   },
+  "post_install": [
+    {
+      "id": "assets-hubert",
+      "type": "hf_download",
+      "label": "Téléchargement de hubert_base (assets RVC)",
+      "venv": "{venv}",
+      "repo_id": "lj1995/VoiceConversionWebUI",
+      "include": ["hubert_base/*"],
+      "dest": "{src}/assets",
+      "timeout": 7200
+    },
+    {
+      "id": "assets-rmvpe",
+      "type": "hf_download",
+      "label": "Téléchargement de rmvpe.pt (assets RVC)",
+      "venv": "{venv}",
+      "repo_id": "lj1995/VoiceConversionWebUI",
+      "include": ["rmvpe.pt"],
+      "dest": "{src}/assets/rmvpe",
+      "timeout": 3600
+    },
+    {
+      "id": "assets-pretrained",
+      "type": "hf_download",
+      "label": "Téléchargement des modèles pré-entraînés v2 (optionnel)",
+      "venv": "{venv}",
+      "repo_id": "lj1995/VoiceConversionWebUI",
+      "include": ["pretrained_v2/*"],
+      "dest": "{src}/assets",
+      "optional": true,
+      "timeout": 14400
+    }
+  ],
   "run": {
-    "cmd": ["{venv_python}", "infer-web.py", "--port", "7865", "--listen", "127.0.0.1"],
+    "cmd": ["{venv_python}", "{app_dir}/demos/rvc_run.py", "7865", "webui.py"],
     "cwd": "{src}",
+    "env": { "GRADIO_ANALYTICS_ENABLED": "False" },
     "port": 7865,
     "url": "http://127.0.0.1:7865",
     "healthcheck": { "url": "http://127.0.0.1:7865", "timeout_s": 300 }

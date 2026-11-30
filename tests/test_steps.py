@@ -102,3 +102,99 @@ def test_pip_install_upgrade_flag_adds_U(monkeypatch):
 
     asyncio.run(go())
     assert recorded and "-U" in recorded[0]
+
+
+def test_pip_install_applies_first_variant_by_default(monkeypatch):
+    recorded = []
+
+    async def fake_stream(cmd, **kwargs):
+        recorded.append(list(cmd))
+        return []
+
+    monkeypatch.setattr("app.steps.stream_cmd", fake_stream)
+
+    async def go():
+        step = {
+            "type": "pip_install",
+            "packages": ["torch"],
+            "variants": [
+                {"name": "cuda", "extra_index_url": "https://download.pytorch.org/whl/cu124"},
+                {"name": "cpu", "extra_index_url": "https://download.pytorch.org/whl/cpu"},
+            ],
+        }
+        await run_step(step, {"_venv": None}, {}, "src", _NullBus())
+        return step
+
+    step = asyncio.run(go())
+    assert step["extra_index_url"] == "https://download.pytorch.org/whl/cu124"
+    assert "--extra-index-url" in recorded[0]
+    assert "https://download.pytorch.org/whl/cu124" in recorded[0]
+
+
+def test_pip_install_keeps_explicit_fields_over_variant(monkeypatch):
+    async def fake_stream(cmd, **kwargs):
+        return []
+
+    monkeypatch.setattr("app.steps.stream_cmd", fake_stream)
+
+    async def go():
+        step = {
+            "type": "pip_install",
+            "packages": ["torch"],
+            "extra_index_url": "https://example.invalid/whl",
+            "variants": [{"name": "cuda", "extra_index_url": "https://download.pytorch.org/whl/cu124"}],
+        }
+        await run_step(step, {"_venv": None}, {}, "src", _NullBus())
+        return step
+
+    step = asyncio.run(go())
+    assert step["extra_index_url"] == "https://example.invalid/whl"
+
+
+def test_pip_install_variant_requirements(monkeypatch):
+    recorded = []
+
+    async def fake_stream(cmd, **kwargs):
+        recorded.append(list(cmd))
+        return []
+
+    monkeypatch.setattr("app.steps.stream_cmd", fake_stream)
+
+    async def go():
+        step = {
+            "type": "pip_install",
+            "variants": [
+                {"name": "cuda", "requirements": "/src/requirments_cu128_py312.txt"},
+                {"name": "cpu", "requirements": "/src/requirments_cpu_py312.txt"},
+            ],
+        }
+        await run_step(step, {"_venv": None}, {}, "src", _NullBus())
+        return step
+
+    step = asyncio.run(go())
+    assert step["requirements"] == "/src/requirments_cu128_py312.txt"
+    assert "-r" in recorded[0] and "/src/requirments_cu128_py312.txt" in recorded[0]
+
+
+def test_write_file_content_and_if_missing(tmp_path):
+    async def go():
+        target = str(tmp_path / "sub" / "f.yml")
+        await run_step({"type": "write_file", "path": target, "content": "a: 1\n"}, {}, {}, "src", _NullBus())
+        await run_step({"type": "write_file", "path": target, "content": "b: 2\n", "if_missing": True}, {}, {}, "src", _NullBus())
+
+    asyncio.run(go())
+    assert (tmp_path / "sub" / "f.yml").read_text(encoding="utf-8") == "a: 1\n"
+
+
+def test_write_file_copy_from(tmp_path):
+    src = tmp_path / "src.env"
+    src.write_text("X=1\n", encoding="utf-8")
+
+    async def go():
+        await run_step(
+            {"type": "write_file", "path": str(tmp_path / "dst.env"), "from": str(src), "if_missing": True},
+            {}, {}, "src", _NullBus(),
+        )
+
+    asyncio.run(go())
+    assert (tmp_path / "dst.env").read_text(encoding="utf-8") == "X=1\n"

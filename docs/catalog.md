@@ -45,7 +45,7 @@ Champs communs à toutes les étapes : `id` (identifiant), `label` (affiché dan
 |---|---|---|
 | `venv` | `path` | `python -m venv <path>` (ignoré si déjà créé) |
 | `git_clone` | `url`, `dest` | `git clone --depth 1` ou `git pull --ff-only` si le dépôt existe déjà |
-| `pip_install` | `venv`, `packages` (liste) et/ou `requirements` (fichier `-r`), `index_url`, `extra_index_url`, `variants`, `cwd`, `timeout` | `pip install` dans le venv. `variants` : liste ordonnée de variantes (ex: CUDA puis CPU) — en cas d'échec lié à CUDA, la variante CPU est appliquée automatiquement (voir [repair.md](repair.md)) |
+| `pip_install` | `venv`, `packages` (liste) et/ou `requirements` (fichier `-r`), `index_url`, `extra_index_url`, `variants`, `cwd`, `timeout` | `pip install` dans le venv. `variants` : liste ordonnée de variantes (ex: CUDA puis CPU) — **la première variante est appliquée par défaut** (ses champs écrasent ceux de l'étape) ; en cas d'échec lié à CUDA/torch, la variante CPU est appliquée automatiquement (voir [repair.md](repair.md)). Une variante peut contenir `requirements` (ex: RVC installe `requirments_cu128_py312.txt` puis `requirments_cpu_py312.txt`) |
 | `command` | `cmd` (liste ou chaîne), `shell` (`true` pour exécution shell), `cwd`, `env`, `timeout` | exécute la commande, logs streamés |
 | `powershell` | `script`, `cwd`, `timeout` | `powershell -NoProfile -ExecutionPolicy Bypass -Command <script>` (Windows) |
 | `winget` | `package_id` | `winget install --id <package_id> -e --accept-…` (Windows) |
@@ -53,6 +53,7 @@ Champs communs à toutes les étapes : `id` (identifiant), `label` (affiché dan
 | `download` | `url`, `dest`, `sha256` (optionnel) | télécharge un fichier (vérification d'empreinte si fournie) |
 | `hf_download` | `repo_id`, `dest` (optionnel → cache Hugging Face), `include` / `exclude` (listes de motifs), `venv`, `timeout` | `huggingface-cli download <repo_id>` (installe `huggingface_hub` dans le venv si besoin) |
 | `script` | `path`, `args`, `cwd`, `venv`, `timeout` | exécute un script Python (souvent une démo de `demos/`) |
+| `write_file` | `path`, `content` **ou** `from` (fichier à copier), `if_missing` (`true` = ne rien faire si le fichier existe) | écrit/copie un fichier (ex: `.env` depuis `.env.example`, `docker-compose.override.yml` pour borner un port à 127.0.0.1) |
 
 ## Bloc `run`
 

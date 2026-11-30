@@ -25,6 +25,7 @@ La documentation complète et maintenue à jour se trouve dans [`docs/`](docs/RE
 - [Installation (prérequis par OS, premier lancement, variables d'environnement)](docs/installation.md)
 - [Architecture et flux](docs/architecture.md)
 - [Catalogue : ajouter un projet, tous les types d'étapes d'installation](docs/catalog.md)
+- [**Vérification des 10 espaces contre les sources officielles** (GitHub / PyPI / HF / winget)](docs/verification.md)
 - [Moteur de réparation automatique](docs/repair.md)
 - [**Troubleshooting** (symptômes → solutions)](docs/troubleshooting.md)
 - [Référence API + flux SSE des logs](docs/api.md)
@@ -76,7 +77,7 @@ app/
 catalog/projects/       10 fiches JSON
 demos/                  mini-serveurs locaux pour les projets "bibliothèque"
 static/                 interface web vanilla (thème sombre)
-tests/                  80 tests pytest (aucun réseau requis)
+tests/                  92 tests pytest (aucun réseau requis)
 docs/                   documentation complète
 ```
 

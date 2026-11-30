@@ -3,6 +3,7 @@ import hashlib
 import os
 import platform
 import shlex
+import shutil
 import sys
 import urllib.request
 from collections import deque
@@ -151,6 +152,10 @@ async def run_step(step: dict, project: dict, system: dict, src: str, bus) -> No
             await stream_cmd(cmd, timeout=7200, log=log)
     elif t == "pip_install":
         python = python_for_venv(step.get("venv"))
+        if step.get("variants") and not step.get("extra_index_url") and not step.get("requirements"):
+            for k, v in step["variants"][0].items():
+                if k != "name":
+                    step[k] = v
         cmd = [python, "-m", "pip", "install", "--disable-pip-version-check"]
         if step.get("upgrade"):
             cmd.append("-U")
@@ -210,5 +215,16 @@ async def run_step(step: dict, project: dict, system: dict, src: str, bus) -> No
     elif t == "script":
         python = python_for_venv(step.get("venv") or project.get("_venv"))
         await stream_cmd([python, step["path"], *step.get("args", [])], cwd=step.get("cwd"), timeout=step.get("timeout"), log=log)
+    elif t == "write_file":
+        p = Path(step["path"])
+        if step.get("if_missing") and p.exists():
+            log(f"{p} existe d\u00e9j\u00e0, conserv\u00e9.")
+        else:
+            p.parent.mkdir(parents=True, exist_ok=True)
+            if step.get("from"):
+                shutil.copyfile(step["from"], p)
+            else:
+                p.write_text(step.get("content", ""), encoding="utf-8")
+            log(f"\u00c9criture de {p}")
     else:
         raise StepError(f"Type d'étape inconnu: {t}", "")

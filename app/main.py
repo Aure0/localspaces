@@ -79,7 +79,7 @@ def _statuses() -> dict:
 
 def _public_project(p: dict, statuses: dict) -> dict:
     keys = ("id", "name", "category", "description", "icon", "tags", "upstream", "docs",
-            "min_ram_gb", "min_disk_gb", "gpu_recommended", "depends_on")
+            "python_requires", "min_ram_gb", "min_disk_gb", "gpu_recommended", "depends_on")
     q = {k: p[k] for k in keys if k in p}
     q["status"] = statuses.get(p["id"], {"installed": False, "running": False, "status": "stopped"})
     return q

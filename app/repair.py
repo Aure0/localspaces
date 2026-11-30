@@ -33,9 +33,15 @@ RULES = [
     },
     {
         "name": "torch-sans-cuda",
-        "pattern": r"CUDA error|no kernel image is available|Torch not compiled with CUDA|Expected all tensors to be on the same device",
+        "pattern": r"CUDA error|no kernel image is available|Torch not compiled with CUDA|Expected all tensors to be on the same device|No matching distribution found for torch",
         "action": "cpu_variant",
         "retry": 1,
+    },
+    {
+        "name": "docker-manquant",
+        "pattern": r"'docker' is not recognized|docker: command not found|No such file or directory: 'docker'|Cannot connect to the Docker daemon|docker: Error",
+        "action": "install_tool",
+        "tool": "docker",
     },
     {
         "name": "port-occupe",

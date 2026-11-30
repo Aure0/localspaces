@@ -25,6 +25,22 @@
         "label": "Clonage d'AnythingLLM",
         "url": "https://github.com/Mintplex-Labs/anything-llm.git",
         "dest": "{src}"
+      },
+      {
+        "id": "env-file",
+        "type": "write_file",
+        "label": "Création du fichier .env depuis .env.example",
+        "path": "{src}/docker/.env",
+        "from": "{src}/docker/.env.example",
+        "if_missing": true
+      },
+      {
+        "id": "compose-override",
+        "type": "write_file",
+        "label": "Restriction du port 3001 à 127.0.0.1 (docker-compose.override.yml)",
+        "path": "{src}/docker/docker-compose.override.yml",
+        "content": "services:\n  anything-llm:\n    ports:\n      - \"127.0.0.1:3001:3001\"\n",
+        "if_missing": true
       }
     ]
   },

@@ -260,6 +260,7 @@ class JobManager:
                     "git": "Git.Git",
                     "ffmpeg": "Gyan.FFmpeg",
                     "espeak": "eSpeak-NG.eSpeak-NG",
+                    "docker": "Docker.DockerDesktop",
                 }.get(tool, f"{tool}.{tool}")
                 await steps.stream_cmd(
                     ["winget", "install", "--id", winget_id, "-e",

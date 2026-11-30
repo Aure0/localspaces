@@ -3,6 +3,35 @@
 Toutes les évolutions notables de LocalSpaces sont consignées ici.
 La documentation (`docs/`) est maintenue à jour en même temps que le code.
 
+## [0.1.3] — 2026-11-30
+
+### Corrigé (vérification systématique des 10 espaces, voir [verification.md](verification.md))
+- **XTTS v2** : `TTS` 0.22.0 exige Python `<3.12` → `python_requires` corrigé en `>=3.10,<3.12`.
+- **RVC** : `infer-web.py` n'existe plus → lancement via `webui.py` + `demos/rvc_run.py` qui force
+  `server_name=127.0.0.1` (le dépôt amont lance en `0.0.0.0`) ; Python officiel désormais 3.12
+  (`>=3.12,<3.13`) ; dépendances via les fichiers officiels du dépôt
+  (`requirments_cu128_py312.txt` / `requirments_cpu_py312.txt`) ; assets obligatoires téléchargés
+  depuis `lj1995/VoiceConversionWebUI` (`assets/hubert_base/*`, `assets/rmvpe/rmvpe.pt`,
+  `pretrained_v2/*` en optionnel).
+- **faster-whisper** : étape winget ffmpeg supprimée (PyAV `av>=11` embarque FFmpeg).
+- **AnythingLLM** : création de `docker/.env` depuis `.env.example` et écriture d'un
+  `docker-compose.override.yml` (`127.0.0.1:3001:3001`) pour ne pas publier le port sur le réseau local.
+- **Ollama** : `OLLAMA_HOST=127.0.0.1:11434` forcé dans `run.env`.
+- **MusicGen (démo)** : réécrite avec `AutoModelForTextToWaveform` (`outputs.audio_values[0]`,
+  sample rate depuis `model.config.audio_encoder.sampling_rate`).
+- **Kokoro (démo)** : conversion du tenseur audio en NumPy avant `soundfile` (évite l'échec sur GPU).
+- **XTTS (démo)** : `speaker_b64` requis avec message clair (XTTS v2 exige une voix de référence).
+
+### Ajouté
+- Nouveau type d'étape **`write_file`** (`path`, `content` ou `from`, `if_missing`) dans `app/steps.py`.
+- `pip_install` : la **première variante** (`variants[0]`) est appliquée par défaut quand l'étape
+  n'a pas de `requirements`/`extra_index_url` explicite (CUDA d'abord, CPU en repli).
+- Règle de réparation `docker-manquant` (`winget install Docker.DockerDesktop` sur Windows) et
+  la règle `torch-sans-cuda` couvre aussi « No matching distribution found for torch… ».
+- `python_requires` exposé dans l'API (`GET /api/projects/{id}` et `/api/catalog`).
+- `docs/verification.md` : checklist de vérification des 10 espaces avec sources officielles.
+- 92 tests pytest ; `run.py --audit` : 0 problème.
+
 ## [0.1.2] — 2026-11-30
 
 ### Corrigé

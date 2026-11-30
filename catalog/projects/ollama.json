@@ -49,6 +49,7 @@
   ],
   "run": {
     "cmd": ["ollama", "serve"],
+    "env": { "OLLAMA_HOST": "127.0.0.1:11434" },
     "port": 11434,
     "url": "http://127.0.0.1:11434",
     "healthcheck": { "url": "http://127.0.0.1:11434", "timeout_s": 60 }

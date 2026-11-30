@@ -14,12 +14,19 @@ _processor = None
 def get_model():
     global _model, _processor
     if _model is None:
-        from transformers import AutoModelForCausalLM, AutoProcessor
+        from transformers import AutoModelForTextToWaveform, AutoProcessor
         print(f"[demo] Chargement de {MODEL_PATH}…", flush=True)
         _processor = AutoProcessor.from_pretrained(MODEL_PATH)
-        _model = AutoModelForCausalLM.from_pretrained(MODEL_PATH)
+        _model = AutoModelForTextToWaveform.from_pretrained(MODEL_PATH)
         _model.eval()
     return _model, _processor
+
+
+def sampling_rate() -> int:
+    try:
+        return int(_model.config.audio_encoder.sampling_rate)
+    except Exception:
+        return 32000
 
 
 class Handler(_common.DemoHandler):
@@ -34,16 +41,24 @@ class Handler(_common.DemoHandler):
             raise ValueError("champ 'prompt' requis")
         seconds = max(1, min(int(body.get("seconds") or 8), 30))
         model, processor = get_model()
+        import numpy as np
         import torch
         inputs = processor(text=[prompt], return_tensors="pt")
         max_new_tokens = int(seconds * 50)
         with torch.no_grad():
-            audio = model.generate(**inputs, max_new_tokens=max_new_tokens)
-        wav = audio[0].cpu().float()
+            outputs = model.generate(**inputs, max_new_tokens=max_new_tokens, do_sample=True)
+        wav = getattr(outputs, "audio_values", outputs)
+        wav = wav[0]
+        if hasattr(wav, "cpu"):
+            wav = wav.cpu().float().numpy()
+        wav = np.asarray(wav, dtype="float32")
+        if wav.ndim == 2 and wav.shape[0] <= 2 and wav.shape[0] < wav.shape[1]:
+            wav = wav.T
+        sr = sampling_rate()
         import soundfile as sf
         buf = io.BytesIO()
-        sf.write(buf, wav.numpy(), 32000, format="WAV")
-        return {"audio_b64": base64.b64encode(buf.getvalue()).decode("ascii"), "format": "wav", "sample_rate": 32000, "prompt": prompt}
+        sf.write(buf, wav, sr, format="WAV")
+        return {"audio_b64": base64.b64encode(buf.getvalue()).decode("ascii"), "format": "wav", "sample_rate": sr, "prompt": prompt}
 
 
 if __name__ == "__main__":

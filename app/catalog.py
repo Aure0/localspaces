@@ -78,7 +78,7 @@ def load_catalog() -> list[dict]:
     return projects
 
 
-KNOWN_STEP_TYPES = {"venv", "git_clone", "pip_install", "command", "powershell", "winget", "brew", "download", "hf_download", "script"}
+KNOWN_STEP_TYPES = {"venv", "git_clone", "pip_install", "command", "powershell", "winget", "brew", "download", "hf_download", "script", "write_file"}
 KNOWN_PLATFORMS = {"windows", "linux", "darwin", "any"}
 KNOWN_VARS = {"home", "app_dir", "project_dir", "src", "venv", "venv_python"}
 PY_STEP_TYPES = {"venv", "pip_install", "script"}
