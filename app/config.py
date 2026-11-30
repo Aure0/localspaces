@@ -2,7 +2,7 @@ import os
 from pathlib import Path
 
 APP_NAME = "LocalSpaces"
-VERSION = "0.1.0"
+VERSION = "0.1.2"
 DEFAULT_HOST = "127.0.0.1"
 DEFAULT_PORT = 8787
 LOOPBACK_HOSTS = {"127.0.0.1", "localhost", "::1", "[::1]"}

@@ -14,6 +14,12 @@ RULES = [
         "retry": 1,
     },
     {
+        "name": "pip-package-inexistant",
+        "pattern": r"No matching distribution found for ([A-Za-z0-9][A-Za-z0-9_.\-]*)",
+        "action": "drop_unavailable_package",
+        "retry": 2,
+    },
+    {
         "name": "pip-reseau",
         "pattern": r"Could not fetch URL|Connection (timed out|refused|reset)|Temporary failure in name resolution|SSLError|Read timed out|Name or service not known",
         "action": "retry",

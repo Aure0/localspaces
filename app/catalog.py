@@ -102,6 +102,11 @@ def audit_projects(projects: list[dict]) -> list[str]:
             for var in re.findall(r"\{(\w+)\}", json.dumps(st)):
                 if var not in KNOWN_VARS:
                     issues.append(f"{pid}: variable inconnue {{{var}}}")
+            if t == "pip_install":
+                pkg_re = re.compile(r"^[A-Za-z0-9]([A-Za-z0-9._-]*[A-Za-z0-9])?(\[[^\]]*\])?((>=|<=|==|!=|~=|<|>)[^,;]+(,[^,;]+)*)?$")
+                for pkg in st.get("packages", []):
+                    if not pkg_re.match(str(pkg)):
+                        issues.append(f"{pid}: nom de package pip suspect {pkg!r}")
         run = p.get("run", {})
         port = run.get("port")
         if port:

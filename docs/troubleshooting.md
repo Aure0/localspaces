@@ -44,6 +44,20 @@ complété par le fichier `~/.localspaces/logs/app.log`.
   (éditez `packages` dans la fiche).
 - **Vérifier tout le catalogue d'un coup** : `python run.py --audit` (0 problème = OK, code de sortie 0).
 
+### `No matching distribution found for <package>`
+- **Cause** : nom de package inexistant sur PyPI (ex corrigé : `espeak-ng-loader` → `espeakng-loader`)
+  ou paquet non publié pour votre plateforme/Python.
+- **Auto** : règle `drop_unavailable_package` → le package est retiré de l'étape et celle-ci est
+  retentée avec les packages restants (si l'étape devient vide, elle échoue/saute selon `optional`).
+  La règle `python_compatible` intervient d'abord si c'est un problème de version de Python
+  (elle ne se déclenche pas si le venv convient déjà).
+- **Vérification statique** : `python run.py --audit` valide la syntaxe des noms de packages de toutes les fiches.
+- **Manuel** : corrigez le nom dans `catalog/projects/<id>.json` (`packages`).
+
+### winget renvoie une erreur alors que le paquet est déjà installé
+- **Auto** : `winget install` qui répond « déjà installé / aucune mise à niveau disponible »
+  (code 2316632107) est désormais traité comme un **succès**, pas une erreur.
+
 ### Erreurs réseau pip (`Could not fetch URL`, `Connection timed out`, `SSLError`)
 - **Auto** : 3 nouvelles tentatives (règle `pip-reseau`).
 - **Manuel** : définissez `HTTPS_PROXY`, testez `pip install --index-url https://pypi.org/simple <pkg>`,

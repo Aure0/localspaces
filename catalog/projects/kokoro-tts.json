@@ -32,7 +32,7 @@
         "type": "pip_install",
         "label": "Installation de Kokoro et dépendances",
         "venv": "{venv}",
-        "packages": ["kokoro>=0.9.4", "soundfile", "torch", "espeak-ng-loader", "phonemizer-fork"],
+        "packages": ["kokoro>=0.9.4", "soundfile", "torch", "espeakng-loader", "phonemizer-fork"],
         "variants": [
           { "name": "cuda", "extra_index_url": "https://download.pytorch.org/whl/cu124" },
           { "name": "cpu", "extra_index_url": "https://download.pytorch.org/whl/cpu" }

@@ -45,3 +45,8 @@ def test_python_version_incompatible():
     text = ("ERROR: Ignored the following versions that require a different python version: "
             "0.9.4 Requires-Python >=3.10,<3.13\nERROR: No matching distribution found for kokoro>=0.9.4")
     assert "python_compatible" in actions(text)
+
+
+def test_package_not_found():
+    rules = repair.find_rules("ERROR: No matching distribution found for espeak-ng-loader")
+    assert any(r["action"] == "drop_unavailable_package" for r in rules)

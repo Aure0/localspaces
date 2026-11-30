@@ -174,10 +174,17 @@ async def run_step(step: dict, project: dict, system: dict, src: str, bus) -> No
         )
     elif t == "winget":
         package_id = step.get("package_id") or step.get("id_pkg")
-        await stream_cmd(
-            ["winget", "install", "--id", package_id, "-e", "--accept-package-agreements", "--accept-source-agreements", "--disable-interactivity"],
-            timeout=7200, log=log,
-        )
+        try:
+            await stream_cmd(
+                ["winget", "install", "--id", package_id, "-e", "--accept-package-agreements", "--accept-source-agreements", "--disable-interactivity"],
+                timeout=7200, log=log,
+            )
+        except StepError as exc:
+            out = (exc.output or "").lower()
+            if any(s in out for s in ("already installed", "déjà installé", "no applicable upgrade", "aucune version de package plus récente", "0x8a15")):
+                log(f"{package_id} est déjà installé.")
+                return
+            raise
     elif t == "brew":
         await stream_cmd(["brew", "install", step["package"]], timeout=7200, log=log)
     elif t == "download":

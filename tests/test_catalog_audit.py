@@ -40,6 +40,20 @@ def test_audit_detects_problems():
     assert "healthcheck" in text
 
 
+def test_audit_detects_suspicious_package_name():
+    proj = {
+        "id": "p", "name": "p", "category": "T", "description": "d", "icon": "🧪", "python_requires": ">=3.10",
+        "install": {"steps": [{"type": "pip_install", "packages": ["bad pkg name", "soundfile>=0.12", "espeakng-loader", "TTS>=0.22.0"]}]},
+        "run": {"cmd": ["x"], "port": 8123, "url": "http://127.0.0.1:8123"},
+    }
+    issues = audit_projects([proj])
+    text = "\n".join(issues)
+    assert text.count("nom de package pip suspect") == 1
+    assert "bad pkg name" in text
+    assert "espeakng-loader" not in text
+    assert "TTS" not in text
+
+
 def test_audit_detects_port_collision():
     def mk(pid, port):
         return {

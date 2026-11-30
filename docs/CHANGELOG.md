@@ -3,7 +3,17 @@
 Toutes les évolutions notables de LocalSpaces sont consignées ici.
 La documentation (`docs/`) est maintenue à jour en même temps que le code.
 
-## [0.1.2] — en cours
+## [0.1.2] — 2026-11-30
+
+### Corrigé
+- **Kokoro TTS (Windows)** : `espeak-ng-loader` n'existe pas sur PyPI → remplacé par `espeakng-loader`
+  (nom réel). Le mécanisme générique est en place : règle `drop_unavailable_package` (package pip
+  introuvable → retiré de l'étape + nouvelle tentative) et garde dans `python_compatible` (ne se
+  déclenche que si le venv ne convient vraiment pas).
+- `winget install` sur un paquet déjà installé (code 2316632107, « aucune mise à niveau disponible »)
+  est désormais traité comme un succès.
+- L'audit (`run.py --audit`) valide aussi la syntaxe des noms de packages pip (PEP 508 simplifié).
+- Version affichée : 0.1.2 (`app/config.py`, `pyproject.toml`).
 
 ### Ajouté
 - **Page Options complète et catégorisée** (`/options.html`, 7 catégories / 25 options) :
@@ -24,7 +34,7 @@ La documentation (`docs/`) est maintenue à jour en même temps que le code.
 - Cas remonté : `kokoro>=0.9.4` + Python 3.13 → `No matching distribution found` : désormais détecté
   en amont (ou réparé) via un interpréteur compatible.
 
-## [0.1.1] — en cours
+## [0.1.1] — 2026-11-30
 
 ### Corrigé
 - **Bug bloquant (toutes plateformes)** : `python_for_venv` utilisait `str / str`

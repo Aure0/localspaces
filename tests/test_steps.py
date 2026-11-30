@@ -69,6 +69,22 @@ def test_stream_cmd_timeout_kills_process():
     asyncio.run(go())
 
 
+def test_winget_already_installed_is_tolerated(monkeypatch):
+    async def fake_stream(cmd, **kwargs):
+        raise StepError(
+            "Commande échouée (code 2316632107) : winget install …",
+            "Un package existant a déjà été installé. Tentative de mise à niveau du package installé...\n"
+            "Aucune version de package plus récente n'est disponible à partir des sources configurées.",
+        )
+
+    monkeypatch.setattr("app.steps.stream_cmd", fake_stream)
+
+    async def go():
+        await run_step({"type": "winget", "package_id": "eSpeak-NG.eSpeak-NG"}, {"_venv": None}, {}, "src", _NullBus())
+
+    asyncio.run(go())
+
+
 def test_pip_install_upgrade_flag_adds_U(monkeypatch):
     recorded = []
 

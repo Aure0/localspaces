@@ -295,3 +295,40 @@ def test_admin_reset_scopes():
         assert client.post("/api/admin/reset", json={"scope": "settings"}).status_code == 200
         assert client.post("/api/admin/reset", json={"scope": "logs"}).status_code == 200
         assert client.post("/api/admin/reset", json={"scope": "nimportequoi"}).status_code == 400
+
+
+def test_drop_unavailable_package_repair(monkeypatch):
+    calls = []
+
+    async def fake_stream(cmd, **kwargs):
+        argv = list(cmd) if isinstance(cmd, list) else cmd
+        calls.append(argv)
+        joined = " ".join(map(str, argv))
+        if "bad-pkg-xyz" in joined:
+            raise steps_mod.StepError(
+                "Commande échouée (code 1) : pip install …",
+                "ERROR: Could not find a version that satisfies the requirement bad-pkg-xyz (from versions: none)\n"
+                "ERROR: No matching distribution found for bad-pkg-xyz",
+            )
+        return []
+
+    monkeypatch.setattr(steps_mod, "stream_cmd", fake_stream)
+    jm = JobManager(bus, {})
+    project = {
+        "id": "drop", "name": "Drop", "_venv": None, "python_requires": ">=3.10",
+        "install": {"steps": [{"type": "pip_install", "packages": ["bad-pkg-xyz", "soundfile"]}]},
+        "run": {"cmd": ["x"]},
+    }
+    job = asyncio.run(jm.run_install(project, jm.create_job("drop")))
+    assert job["status"] == "success", job["error"]
+    pip_calls = [" ".join(map(str, c)) for c in calls if isinstance(c, list) and "pip" in c]
+    assert pip_calls and "soundfile" in pip_calls[-1] and "bad-pkg-xyz" not in pip_calls[-1]
+
+
+def test_python_compatible_rule_is_noop_when_venv_python_ok():
+    jm = JobManager(bus, {})
+    rule = {"name": "pip-python-incompatible", "pattern": r"No matching distribution found", "action": "python_compatible"}
+    step = {"type": "pip_install", "venv": None}
+    project = {"python_requires": ">=3.10", "_venv": None}
+    ok = asyncio.run(jm._apply_rule(rule, step, project, "install:t", "No matching distribution found for x"))
+    assert ok is False

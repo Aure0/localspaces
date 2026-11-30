@@ -119,7 +119,7 @@ class JobManager:
                 max_attempts = min(max_attempts, 1 + int(settings_mod.get_settings().get("repair_max_retries", 3)))
                 applied = False
                 for rule in rules:
-                    ok = await self._apply_rule(rule, step, project, src)
+                    ok = await self._apply_rule(rule, step, project, src, text)
                     if ok:
                         applied = True
                         self.bus.publish(src, "warn", f"🔧 Réparation appliquée ({rule['name']}).")
@@ -174,7 +174,7 @@ class JobManager:
                             st[k] = v
                     self.bus.publish(src, "warn", f"Variante CPU forcée pour l'étape '{st.get('label')}'.")
 
-    async def _apply_rule(self, rule: dict, step: dict, project: dict, src: str) -> bool:
+    async def _apply_rule(self, rule: dict, step: dict, project: dict, src: str, text: str = "") -> bool:
         action = rule["action"]
 
         def log(line, level="info"):
@@ -182,10 +182,30 @@ class JobManager:
 
         if action == "retry":
             return True
+        if action == "drop_unavailable_package":
+            import re as _re
+            m = _re.search(rule["pattern"], text, _re.IGNORECASE)
+            if not m or not isinstance(step.get("packages"), list):
+                return False
+            pkg = m.group(1)
+            norm = lambda s: _re.sub(r"[-_.]+", "-", str(s)).lower()
+            before = list(step["packages"])
+            step["packages"] = [p for p in step["packages"] if norm(str(p).split(">")[0].split("=")[0].split("<")[0].split("!")[0].split("~")[0]) != norm(pkg)]
+            if len(step["packages"]) == len(before):
+                return False
+            if not step["packages"]:
+                log(f"Package {pkg!r} introuvable ; plus aucun package dans l'étape.", "warn")
+                return False
+            log(f"Package {pkg!r} introuvable sur PyPI → retiré de l'étape, nouvelle tentative avec: {', '.join(step['packages'])}")
+            return True
         if action == "python_compatible":
             requires = project.get("python_requires") or ">=3.10"
-            cands = pyver.find_compatible(requires)
             venv = step.get("venv") or project.get("_venv")
+            cur_py = steps.python_for_venv(venv)
+            cur_ver = pyver._probe([cur_py])
+            if cur_ver and pyver.satisfies(cur_ver, requires):
+                return False
+            cands = pyver.find_compatible(requires)
             if not cands and steps.current_platform() == "windows" and settings_mod.get_settings().get("auto_install_missing_tools"):
                 target = pyver.pick_install_target(requires)
                 if target:
